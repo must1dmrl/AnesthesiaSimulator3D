@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Anestezi Simülatörü 3D — 60s Tanıtım (Three.js)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #02080d;
+      font-family: "DejaVu Sans", "Liberation Sans", system-ui, -apple-system, sans-serif;
+      color: #f0f9ff;
+      user-select: none;
+    }
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      display: block;
+    }
+    /* Subtle cinematic vignette + scan sheen */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(2,10,16,0.72) 100%);
+    }
+    /* Cinema letterbox bars */
+    .bar-top, .bar-bottom {
+      position: fixed;
+      left: 0;
+      width: 1280px;
+      background: rgba(2, 8, 14, 0.92);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .bar-top {
+      top: 0;
+      height: 54px;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 36px;
+    }
+    .bar-bottom {
+      bottom: 0;
+      height: 76px;
+      border-top: 1px solid rgba(45, 212, 191, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 40px;
+    }
+    .top-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      color: #94e2d5;
+      text-transform: uppercase;
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    .top-vitals {
+      display: flex;
+      gap: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      font-variant-numeric: tabular-nums;
+    }
+    .v-hr { color: #4ade80; }
+    .v-spo2 { color: #38bdf8; }
+    .v-etco2 { color: #fbbf24; }
+    .v-ver {
+      color: #cbd5e1;
+      background: rgba(20, 184, 166, 0.18);
+      border: 1px solid rgba(45, 212, 191, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    /* Live ECG ribbon canvas hugging top edge of bottom bar */
+    #ecg-canvas {
+      position: fixed;
+      left: 0;
+      bottom: 76px;
+      width: 1280px;
+      height: 34px;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    /* Kinetic Title Container */
+    #title-layer {
+      position: fixed;
+      inset: 54px 0 76px 0;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .title-card {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .title-center {
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      align-items: center;
+      width: 1040px;
+    }
+    .title-left {
+      left: 54px;
+      top: 46px;
+      text-align: left;
+      align-items: flex-start;
+      max-width: 660px;
+    }
+    .title-right {
+      right: 54px;
+      top: 46px;
+      text-align: right;
+      align-items: flex-end;
+      max-width: 620px;
+    }
+    .eyebrow {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 3.4px;
+      text-transform: uppercase;
+      color: #2dd4bf;
+      background: rgba(6, 28, 38, 0.72);
+      border: 1px solid rgba(45, 212, 191, 0.48);
+      padding: 6px 16px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+    .headline {
+      font-size: 56px;
+      font-weight: 900;
+      line-height: 1.06;
+      letter-spacing: -0.8px;
+      color: #ffffff;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.85), 0 0 28px rgba(45, 212, 191, 0.25);
+    }
+    .headline.hero-lg {
+      font-size: 70px;
+      letter-spacing: -1.2px;
+      background: linear-gradient(180deg, #ffffff 15%, #99f6e4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 8px 26px rgba(0, 0, 0, 0.85));
+    }
+    .subhead {
+      font-size: 21px;
+      font-weight: 600;
+      color: #d8f3f0;
+      background: rgba(4, 18, 28, 0.62);
+      padding: 9px 18px;
+      border-radius: 10px;
+      border-left: 3px solid #2dd4bf;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      max-width: 720px;
+    }
+    .title-center .subhead {
+      border-left: none;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .pill {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ecfeff;
+      background: rgba(8, 36, 48, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.50);
+      padding: 8px 16px;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    .pill.accent {
+      background: linear-gradient(135deg, rgba(13, 148, 136, 0.88), rgba(2, 132, 199, 0.88));
+      border-color: rgba(153, 246, 228, 0.7);
+    }
+
+    /* Callout HUD badge (bottom-right above bar) */
+    #callout-box {
+      position: fixed;
+      right: 44px;
+      bottom: 118px;
+      z-index: 16;
+      min-width: 280px;
+      background: rgba(4, 18, 28, 0.82);
+      border: 1px solid rgba(45, 212, 191, 0.52);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+    }
+    .callout-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #2dd4bf;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .callout-body {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.4;
+    }
+
+    /* Subtitles inside bottom cinema bar */
+    #subtitle {
+      font-size: 20px;
+      font-weight: 600;
+      color: #f8fafc;
+      text-align: center;
+      letter-spacing: 0.2px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+      max-width: 1120px;
+      opacity: 0;
+    }
+
+    /* Progress hairline at very bottom */
+    #progress-fill {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0px;
+      background: linear-gradient(90deg, #14b8a6, #38bdf8, #4ade80);
+      z-index: 25;
+    }
+
+    /* Flash transition overlay */
+    #flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: #02080d;
+      opacity: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Final CTA badge */
+    .cta-box {
+      margin-top: 14px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+    .cta-pill {
+      padding: 11px 22px;
+      border-radius: 12px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      background: linear-gradient(135deg, #0d9488, #0284c7);
+      border: 1px solid rgba(153, 246, 228, 0.8);
+      color: #ffffff;
+      box-shadow: 0 8px 28px rgba(20, 184, 166, 0.45);
+    }
+    .cta-ghost {
+      padding: 11px 20px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      background: rgba(6, 24, 36, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.5);
+      color: #e2e8f0;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/promo_video/node_modules/three/build/three.module.js",
+        "three/addons/": "/promo_video/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="webgl-canvas" width="1280" height="720"></canvas>
+  <div id="vignette"></div>
+  <canvas id="ecg-canvas" width="1280" height="34"></canvas>
+
+  <div class="bar-top">
+    <div class="top-brand">
+      <span class="live-dot"></span>
+      <span>ANESTEZİ SİMÜLATÖRÜ 3D</span>
+    </div>
+    <div class="top-vitals">
+      <span class="v-hr" id="hud-hr">HR 74</span>
+      <span class="v-spo2" id="hud-spo2">SpO₂ 99%</span>
+      <span class="v-etco2" id="hud-etco2">EtCO₂ 35</span>
+      <span class="v-ver">v3.1 STAJ SÜRÜMÜ</span>
+    </div>
+  </div>
+
+  <div id="title-layer">
+    <!-- ACT 1: Opening Title -->
+    <div class="title-card title-center" id="card-act1">
+      <div class="eyebrow">TIP FAKÜLTESİ ANESTEZİ STAJI</div>
+      <div class="headline hero-lg">ANESTEZİ SİMÜLATÖRÜ 3D</div>
+      <div class="subhead">Gerçekçi 3D Ameliyathane • Klinik Kararlar Senin Elinde</div>
+    </div>
+
+    <!-- ACT 2: Rolling Stool Hero -->
+    <div class="title-card title-left" id="card-act2">
+      <div class="eyebrow">YENİ • v3.1</div>
+      <div class="headline">TEKERLEKLİ TABUREN<br>HAZIR</div>
+      <div class="subhead">5 tekerlekli ameliyathane taburesinde 3. şahıs &amp; 1. şahıs sürüş</div>
+    </div>
+
+    <!-- ACT 3: 5 Clinical Cases -->
+    <div class="title-card title-left" id="card-act3">
+      <div class="eyebrow">TAM KLİNİK AKIŞ</div>
+      <div class="headline">5 ANESTEZİ STAJ VAKASI</div>
+      <div class="pill-row">
+        <div class="pill accent" id="pill-1">1. Spinal → Genel Anestezi</div>
+        <div class="pill" id="pill-2">2. 3D Spinal Blok</div>
+        <div class="pill" id="pill-3">3. Elektif Genel Anestezi</div>
+        <div class="pill" id="pill-4">4. 3D LMA Yönetimi</div>
+        <div class="pill accent" id="pill-5">5. USG Femoral Blok</div>
+      </div>
+    </div>
+
+    <!-- ACT 4: 3D Airway & Intubation -->
+    <div class="title-card title-left" id="card-act4">
+      <div class="eyebrow">3D HAVAYOLU EĞİTİMİ</div>
+      <div class="headline">GERÇEK 3D ENTÜBASYON</div>
+      <div class="subhead">Cormack-Lehane I • LED Laringoskop • 3 Nokta Oskültasyon</div>
+    </div>
+
+    <!-- ACT 5: 3D Lumbar Spine -->
+    <div class="title-card title-left" id="card-act5">
+      <div class="eyebrow">NÖRAKSİYEL BLOK</div>
+      <div class="headline">3D SPİNAL ANESTEZİ</div>
+      <div class="subhead">L3–L4 Lomber Anatomi • Katman Direnci • BOS Akışı</div>
+    </div>
+
+    <!-- ACT 6: Live USG Femoral Block -->
+    <div class="title-card title-left" id="card-act6">
+      <div class="eyebrow">REJYONEL ANESTEZİ</div>
+      <div class="headline">CANLI USG SİNİR BLOĞU</div>
+      <div class="subhead">NAVEL Anatomisi • Renkli Doppler • Anekoik Donut Yayılımı</div>
+    </div>
+
+    <!-- ACT 7: Supervision & Emergence -->
+    <div class="title-card title-left" id="card-act7">
+      <div class="eyebrow">HOCA GÖZETİMİNDE STAJ</div>
+      <div class="headline">GÜVENLİ<br>UYANDIRMA</div>
+      <div class="subhead">Sugammadeks • TOF %98 • Tam Ekran Monitör • Vaka Özeti</div>
+    </div>
+
+    <!-- ACT 8: Grand Finale -->
+    <div class="title-card title-center" id="card-act8" style="top: 66%;">
+      <div class="eyebrow">GODOT 4.4 • ANDROID APK HAZIR</div>
+      <div class="headline hero-lg" style="font-size: 58px;">ANESTEZİ SİMÜLATÖRÜ 3D</div>
+      <div class="subhead">Tıp Fakültesi Anestezi Stajı İçin Sanal Ameliyathane</div>
+      <div class="cta-box">
+        <div class="cta-pill">Android APK v3.1 • Ücretsiz İndir</div>
+        <div class="cta-ghost">github.com/must1dmrl/AnesthesiaSimulator3D</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="callout-box">
+    <div class="callout-title" id="callout-title">DURUM</div>
+    <div class="callout-body" id="callout-body">Hazır</div>
+  </div>
+
+  <div class="bar-bottom">
+    <div id="subtitle"></div>
+  </div>
+
+  <div id="flash-overlay"></div>
+  <div id="progress-fill"></div>
+
+  <script type="module" src="/promo_video/trailer.js"></script>
+</body>
+</html>

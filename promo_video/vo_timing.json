@@ -1,0 +1,58 @@
+[
+  {
+    "id": "act1",
+    "start": 1.15,
+    "end": 5.142958333333333,
+    "text": "Ameliyathanenin ışıkları yandığında... bütün kritik kararlar senin elinde.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act1.wav"
+  },
+  {
+    "id": "act2",
+    "start": 7.3,
+    "end": 13.914958333333333,
+    "text": "Önce tekerlekli taburene otur. Çünkü gerçek bir anestezici, ameliyathaneyi taburesinden yönetir.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act2.wav"
+  },
+  {
+    "id": "act3",
+    "start": 15.1,
+    "end": 21.913520833333333,
+    "text": "Beş farklı klinik staj vakası. Preoperatif değerlendirmeden, güvenli uyandırmaya kadar gerçek akış.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act3.wav"
+  },
+  {
+    "id": "act4",
+    "start": 23.2,
+    "end": 29.105375,
+    "text": "Üç boyutlu laringoskopiyle vokal kordları gör, tüpü güvenle ilerlet ve üç nokta oskültasyonla doğrula.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act4.wav"
+  },
+  {
+    "id": "act5",
+    "start": 33.15,
+    "end": 38.5695,
+    "text": "Üç boyutlu lomber omurgada katman direncini hisset, beyin omurilik sıvısını yakala ve bloğu yönet.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act5.wav"
+  },
+  {
+    "id": "act6",
+    "start": 41.2,
+    "end": 47.008,
+    "text": "Canlı ultrason ve Renkli Doppler rehberliğinde femoral siniri hedefle, iğneni görerek anekoik yayılımı izle.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act6.wav"
+  },
+  {
+    "id": "act7",
+    "start": 49.05,
+    "end": 54.00397916666667,
+    "text": "Puan baskısı olmadan, hoca gözetiminde pratik yap. Hastanı güvenle uyandır.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act7.wav"
+  },
+  {
+    "id": "act8",
+    "start": 55.2,
+    "end": 58.76629166666667,
+    "text": "Anestezi Simülatörü 3D. Şimdi cebinde.",
+    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act8.wav"
+  }
+]
