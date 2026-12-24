@@ -21,7 +21,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -38,11 +38,13 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/templates_raw
           mv /tmp/templates_raw/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_raw
+          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/" | head -n 15
 
-      - name: Configure Android SDK & Debug Keystore
+      - name: Configure Android SDK, JDK & Debug Keystore
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "Using Android SDK: ${SDK_DIR}"
+          echo "Using JAVA_HOME: ${JAVA_HOME}"
           KEYSTORE="$HOME/.android/debug.keystore"
           mkdir -p "$HOME/.android"
           if [ ! -f "$KEYSTORE" ]; then
@@ -50,21 +52,26 @@ jobs:
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "${SDK_DIR}"
-          export/android/debug_keystore = "${KEYSTORE}"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
+          python3 - "$SDK_DIR" "$JAVA_HOME" "$KEYSTORE" <<'PY'
+          import os, sys
+          sdk, jdk, ks = sys.argv[1], sys.argv[2], sys.argv[3]
+          cfg_path = os.path.expanduser("~/.config/godot/editor_settings-4.4.tres")
+          with open(cfg_path, "w", encoding="utf-8") as f:
+              f.write('[gd_resource type="EditorSettings" format=3]\n\n')
+              f.write('[resource]\n')
+              f.write(f'export/android/java_sdk_path = "{jdk}"\n')
+              f.write(f'export/android/android_sdk_path = "{sdk}"\n')
+              f.write(f'export/android/debug_keystore = "{ks}"\n')
+              f.write('export/android/debug_keystore_user = "androiddebugkey"\n')
+              f.write('export/android/debug_keystore_pass = "android"\n')
+          print(open(cfg_path).read())
+          PY
 
       - name: Import Project & Export Android APK
         run: |
           mkdir -p build
           "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --import || true
-          "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --export-debug "Android" "../build/${APK_NAME}"
+          "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-debug "Android" "../build/${APK_NAME}"
           ls -lh "build/${APK_NAME}"
 
       - name: Upload APK Artifact
