@@ -1,4 +1,4 @@
-# Anestezi Simülatörü 3D (Godot 4.4 — v3.0 Staj Sürümü)
+# Anestezi Simülatörü 3D (Godot 4.4 — v3.1 Staj Sürümü)
 
 Tıp fakültesi anestezi stajında öğretim üyesi gözetiminde klinik akışı, 3D havayolu yönetimini, spinal anesteziyi ve USG eşliğinde periferik sinir bloğunu sanal ortamda deneyimlemek için geliştirilmiş etkileşimli 3D anestezi eğitim simülatörü.
 
@@ -6,7 +6,8 @@ Tıp fakültesi anestezi stajında öğretim üyesi gözetiminde klinik akışı
 En son otomatik derlenen Android (`arm64-v8a`) kurulum dosyasını **Releases** sekmesinden doğrudan indirebilirsin:
 - **[Son Sürüm Android APK (Releases)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)**
 
-## v3.0 Öne Çıkan Özellikler
+## v3.1 Öne Çıkan Özellikler
+- **Tekerlekli Taburede Oturan 3D Anestezici:** 5 tekerlekli klasik yuvarlak ameliyathane taburesinde oturan (scrubs, bone, cerrahi maske, stetoskop, yaka kartı, ameliyathane terliği) 3D anestezici karakteriyle yumuşak kayma fiziği, tekerlek dönüşü, zemin tekerlek sesi ve üst çubuktan tek dokunuşla **`🪑 3. ŞAHIS` / `👁 1. ŞAHIS`** kamera geçişi!
 - **5 Klasik Anestezi Staj Vakası:**
   1. **Vaka 001:** Yetersiz spinal blok → Genel anesteziye geçiş (3D entübasyon + idame + uyandırma/ekstübasyon)
   2. **Vaka 002:** Spinal anestezi uygulaması (3D lomber omurga + katman direnç hissi + IV sıvı/vazopresör + blok takibi)

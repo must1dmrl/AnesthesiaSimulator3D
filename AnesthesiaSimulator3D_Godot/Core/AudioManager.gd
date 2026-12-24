@@ -24,6 +24,7 @@ var _beat_clock := 0.0
 var _alarm_clock := 0.0
 var _vent_clock := 0.0
 var _ambient: AudioStreamPlayer
+var _stool_player: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 
 
@@ -34,7 +35,7 @@ func _ready() -> void:
     alarms_enabled = bool(settings.get("alarm_sound", true))
     _build_effects()
     for effect_name in _effects.keys():
-        if str(effect_name) == "hum":
+        if str(effect_name) in ["hum", "stool_roll"]:
             continue
         var player := AudioStreamPlayer.new()
         player.stream = _effects[effect_name]
@@ -47,6 +48,11 @@ func _ready() -> void:
     _ambient.volume_db = -26.0
     add_child(_ambient)
     _ambient.play()
+    if _effects.has("stool_roll"):
+        _stool_player = AudioStreamPlayer.new()
+        _stool_player.stream = _effects["stool_roll"]
+        _stool_player.volume_db = -60.0
+        add_child(_stool_player)
 
 
 func _exit_tree() -> void:
@@ -55,12 +61,28 @@ func _exit_tree() -> void:
     if is_instance_valid(_ambient):
         _ambient.stop()
         _ambient.stream = null
+    if is_instance_valid(_stool_player):
+        _stool_player.stop()
+        _stool_player.stream = null
     for player in _players.values():
         if is_instance_valid(player):
             (player as AudioStreamPlayer).stop()
             (player as AudioStreamPlayer).stream = null
     _players.clear()
     _effects.clear()
+
+
+func set_stool_speed(speed_norm: float) -> void:
+    if not is_instance_valid(_stool_player):
+        return
+    var s := clampf(speed_norm, 0.0, 1.0)
+    if s > 0.08:
+        if not _stool_player.playing:
+            _stool_player.play()
+        _stool_player.volume_db = lerpf(-34.0, -16.0, s)
+        _stool_player.pitch_scale = lerpf(0.85, 1.25, s)
+    elif _stool_player.playing:
+        _stool_player.stop()
 
 
 static func play_event(effect_name: String) -> void:
@@ -301,4 +323,18 @@ func _build_effects() -> void:
         var tone := sin(TAU * (310.0 + 140.0 * env) * t) * 0.28
         dop[i] = clampf((ds * 1.6 + tone) * env, -0.85, 0.85)
     _effects["usg_doppler"] = _make_wav(dop)
+    # Soft rolling rubber casters on smooth epoxy OR floor (seamless loop).
+    var roll_count := int(0.8 * MIX_RATE)
+    var roll := PackedFloat32Array()
+    roll.resize(roll_count)
+    var rs := 0.0
+    var rs2 := 0.0
+    for i in range(roll_count):
+        var t := float(i) / float(MIX_RATE)
+        rs += (_rng.randf_range(-1.0, 1.0) - rs) * 0.045
+        rs2 += (rs - rs2) * 0.08
+        var rumble := sin(TAU * 42.0 * t) * 0.14 + sin(TAU * 85.0 * t) * 0.07
+        var wheel_tick := sin(TAU * 5.0 * t) * 0.04
+        roll[i] = clampf((rs2 * 2.4 + rumble + wheel_tick) * 0.65, -0.7, 0.7)
+    _effects["stool_roll"] = _make_wav(roll, true)
 

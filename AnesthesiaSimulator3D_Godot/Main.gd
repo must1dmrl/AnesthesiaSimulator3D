@@ -186,6 +186,14 @@ const MODEL_AMPOULE := MODEL_DIR + "Medication_Ampoule_opt.glb"
 const MODEL_SYRINGE := MODEL_DIR + "Syringe_10mL_Scalable_opt.glb"
 const MODEL_IV_CANNULA := MODEL_DIR + "IV_Cannula_Extension_3Way_opt.glb"
 const MODEL_USG_CART := MODEL_DIR + "USG_Cart_opt.glb"
+const MODEL_ANESTHESIOLOGIST_STOOL := MODEL_DIR + "Anesthesiologist_Stool_opt.glb"
+var third_person_stool := true
+var camera_rig: Node3D
+var anesth_stool_model: Node3D
+var anesth_head_node: Node3D
+var stool_wheels_node: Node3D
+var stool_roll_phase := 0.0
+var camera_view_btn: Button
 const TABLE_MODEL_SCALE := 1.3
 const TABLE_PAD_TOP_Y := 1.15           # pad top is 1.20; the model's back is 5 cm above its lowest point (pelvis), so rest it 5 cm lower
 const TABLE_HEAD_TOP_X := -1.38
@@ -1056,25 +1064,44 @@ func _label3d(parent: Node3D, node_name: String, text_value: String, pos: Vector
 func _build_camera() -> void:
     player = CharacterBody3D.new()
     player.name = "FirstPersonPlayer"
-    player.position = Vector3(0.0, 0.05, 4.2)
+    player.position = Vector3(-0.25, 0.05, 2.75)
     player.floor_snap_length = 0.25
     player.floor_max_angle = deg_to_rad(48.0)
 
     var capsule := CollisionShape3D.new()
     capsule.name = "PlayerCapsule"
     var capsule_shape := CapsuleShape3D.new()
-    capsule_shape.radius = 0.32
-    capsule_shape.height = 1.88
+    capsule_shape.radius = 0.36
+    capsule_shape.height = 1.56
     capsule.shape = capsule_shape
-    capsule.position.y = 0.94
+    capsule.position.y = 0.78
     player.add_child(capsule)
+
+    # Seated anesthesiologist on round 5-caster rolling medical stool!
+    anesth_stool_model = _instantiate_model(MODEL_ANESTHESIOLOGIST_STOOL)
+    if anesth_stool_model != null:
+        anesth_stool_model.name = "AnesthesiologistStoolModel"
+        anesth_stool_model.position = Vector3(0.0, 0.0, 0.0)
+        player.add_child(anesth_stool_model)
+        anesth_head_node = anesth_stool_model.find_child("Anesthesiologist_Head", true, false) as Node3D
+        stool_wheels_node = anesth_stool_model.find_child("Stool_Base_Wheels", true, false) as Node3D
+
+    # Camera rig mounted at seated eye height (1.33 m) with SpringArm3D so 3rd-person view never clips walls!
+    camera_rig = Node3D.new()
+    camera_rig.name = "SeatedCameraRig"
+    camera_rig.position = Vector3(0.0, 1.33, 0.0)
+    player.add_child(camera_rig)
+
+    var spring_arm := SpringArm3D.new()
+    spring_arm.name = "CameraSpringArm"
+    spring_arm.margin = 0.22
+    spring_arm.add_excluded_object(player.get_rid())
+    camera_rig.add_child(spring_arm)
 
     camera = Camera3D.new()
     camera.name = "FirstPersonCamera"
-    camera.position = Vector3(0.0, 1.68, 0.0)
-    camera.fov = 78.0
     camera.current = true
-    player.add_child(camera)
+    spring_arm.add_child(camera)
 
     # Camera-relative equipment mount: props only, deliberately no hands/arms.
     held_item_root = Node3D.new()
@@ -1083,8 +1110,50 @@ func _build_camera() -> void:
     camera.add_child(held_item_root)
 
     add_child(player)
-
+    _apply_camera_view_mode()
     _build_touch_controls()
+
+func _apply_camera_view_mode() -> void:
+    if camera == null or camera_rig == null:
+        return
+    var spring_arm := camera_rig.get_node_or_null("CameraSpringArm") as SpringArm3D
+    if third_person_stool:
+        if spring_arm != null:
+            spring_arm.position = Vector3(0.38, 0.34, 0.0)
+            spring_arm.rotation = Vector3(deg_to_rad(-11.0), 0.0, 0.0)
+            spring_arm.spring_length = 2.08
+        camera.position = Vector3.ZERO
+        camera.rotation = Vector3.ZERO
+        camera.fov = 72.0
+        interaction_range = 4.9
+        if is_instance_valid(anesth_head_node):
+            anesth_head_node.visible = true
+        if is_instance_valid(held_item_root):
+            held_item_root.position = Vector3(0.32, -0.22, -0.68)
+    else:
+        if spring_arm != null:
+            spring_arm.position = Vector3.ZERO
+            spring_arm.rotation = Vector3.ZERO
+            spring_arm.spring_length = 0.0
+        camera.position = Vector3(0.0, 0.05, -0.18)
+        camera.rotation = Vector3.ZERO
+        camera.fov = 78.0
+        interaction_range = 2.9
+        if is_instance_valid(anesth_head_node):
+            anesth_head_node.visible = false
+        if is_instance_valid(held_item_root):
+            held_item_root.position = Vector3(0.34, -0.25, -0.72)
+    camera_pitch = clampf(camera_pitch, deg_to_rad(-28.0 if third_person_stool else -78.0), deg_to_rad(42.0 if third_person_stool else 78.0))
+    camera_rig.rotation.x = camera_pitch
+    if camera_view_btn != null:
+        camera_view_btn.text = "🪑 3. ŞAHIS" if third_person_stool else "👁 1. ŞAHIS"
+
+func _toggle_camera_view_mode() -> void:
+    AudioManagerScript.play_event("click")
+    third_person_stool = not third_person_stool
+    _apply_camera_view_mode()
+    if selected_label != null:
+        selected_label.text = "Kamera: Tekerlekli taburede 3. şahıs görünüm" if third_person_stool else "Kamera: Taburede oturur 1. şahıs görünüm (aşağı bak: taburen burada!)"
 
 func _build_touch_controls() -> void:
     # A compact virtual joystick in the lower-left corner.
@@ -1152,6 +1221,8 @@ func _any_overlay_open() -> bool:
 
 func _process_movement(delta: float) -> void:
     if player == null or _any_overlay_open():
+        if audio != null and audio.has_method("set_stool_speed"):
+            audio.call("set_stool_speed", 0.0)
         return
 
     var keyboard := Vector2.ZERO
@@ -1173,9 +1244,11 @@ func _process_movement(delta: float) -> void:
     world_direction.y = 0.0
     world_direction = world_direction.normalized()
 
-    var target_x := world_direction.x * move_speed * minf(input_vector.length(), 1.0)
-    var target_z := world_direction.z * move_speed * minf(input_vector.length(), 1.0)
-    var rate := move_acceleration if input_vector.length() > 0.05 else move_acceleration * 1.35
+    # Smooth wheeled OR stool glide physics: responsive kick-off, silky caster coast!
+    var stool_max_speed := 2.65
+    var target_x := world_direction.x * stool_max_speed * minf(input_vector.length(), 1.0)
+    var target_z := world_direction.z * stool_max_speed * minf(input_vector.length(), 1.0)
+    var rate := 7.2 if input_vector.length() > 0.05 else 4.6
     player.velocity.x = move_toward(player.velocity.x, target_x, rate * delta)
     player.velocity.z = move_toward(player.velocity.z, target_z, rate * delta)
 
@@ -1185,6 +1258,22 @@ func _process_movement(delta: float) -> void:
         player.velocity.y = -0.5
 
     player.move_and_slide()
+
+    # Animate rolling stool casters, subtle foot-scoot bob, lean, and caster floor rumble!
+    var horiz_speed := Vector2(player.velocity.x, player.velocity.z).length()
+    var speed_norm := clampf(horiz_speed / stool_max_speed, 0.0, 1.0)
+    if audio != null and audio.has_method("set_stool_speed"):
+        audio.call("set_stool_speed", speed_norm)
+    if is_instance_valid(anesth_stool_model):
+        stool_roll_phase += horiz_speed * delta * 4.2
+        anesth_stool_model.position.y = sin(stool_roll_phase) * 0.008 * speed_norm
+        var local_vel := player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
+        var target_pitch_tilt := clampf(local_vel.z * 0.025, -0.06, 0.06)
+        var target_roll_tilt := clampf(-local_vel.x * 0.035, -0.08, 0.08)
+        anesth_stool_model.rotation.x = lerpf(anesth_stool_model.rotation.x, target_pitch_tilt, clampf(delta * 8.0, 0.0, 1.0))
+        anesth_stool_model.rotation.z = lerpf(anesth_stool_model.rotation.z, target_roll_tilt, clampf(delta * 8.0, 0.0, 1.0))
+    if is_instance_valid(stool_wheels_node) and horiz_speed > 0.05:
+        stool_wheels_node.rotation.y += horiz_speed * delta * 1.15
 
 func _build_hud() -> void:
     hud = CanvasLayer.new()
@@ -1221,21 +1310,27 @@ func _build_hud() -> void:
     status_label.text = "EĞİTİM MODU"
     status_label.add_theme_color_override("font_color", Color("#63e6aa"))
     top.add_child(status_label)
+    camera_view_btn = Button.new()
+    camera_view_btn.text = "🪑 3. ŞAHIS" if third_person_stool else "👁 1. ŞAHIS"
+    camera_view_btn.custom_minimum_size = Vector2(124, 36)
+    camera_view_btn.focus_mode = Control.FOCUS_NONE
+    camera_view_btn.pressed.connect(_toggle_camera_view_mode)
+    top.add_child(camera_view_btn)
     var mon_btn := Button.new()
     mon_btn.text = "🖥 MONİTÖR"
-    mon_btn.custom_minimum_size = Vector2(126, 36)
+    mon_btn.custom_minimum_size = Vector2(124, 36)
     mon_btn.focus_mode = Control.FOCUS_NONE
     mon_btn.pressed.connect(_open_monitor_fullscreen)
     top.add_child(mon_btn)
     hints_toggle_btn = Button.new()
     hints_toggle_btn.text = "💡 İPUCU: AÇIK" if guided_hints else "💡 İPUCU: KAPALI"
-    hints_toggle_btn.custom_minimum_size = Vector2(146, 36)
+    hints_toggle_btn.custom_minimum_size = Vector2(142, 36)
     hints_toggle_btn.focus_mode = Control.FOCUS_NONE
     hints_toggle_btn.pressed.connect(_toggle_guided_hints)
     top.add_child(hints_toggle_btn)
     var menu_button := Button.new()
     menu_button.text = "☰  MENÜ"
-    menu_button.custom_minimum_size = Vector2(124, 36)
+    menu_button.custom_minimum_size = Vector2(118, 36)
     menu_button.focus_mode = Control.FOCUS_NONE
     menu_button.pressed.connect(_on_menu_pressed.bind(menu_button))
     top.add_child(menu_button)
@@ -2122,11 +2217,13 @@ func _unhandled_input(event: InputEvent) -> void:
         _apply_look(event.relative)
 
 func _apply_look(relative_motion: Vector2) -> void:
-    if player == null or camera == null:
+    if player == null or camera_rig == null:
         return
     player.rotation.y -= relative_motion.x * look_sensitivity
-    camera_pitch = clampf(camera_pitch - relative_motion.y * look_sensitivity, deg_to_rad(-78.0), deg_to_rad(78.0))
-    camera.rotation.x = camera_pitch
+    var min_p := deg_to_rad(-28.0 if third_person_stool else -78.0)
+    var max_p := deg_to_rad(42.0 if third_person_stool else 78.0)
+    camera_pitch = clampf(camera_pitch - relative_motion.y * look_sensitivity, min_p, max_p)
+    camera_rig.rotation.x = camera_pitch
 
 func _update_interaction_focus() -> void:
     if camera == null or selected_label == null or _any_overlay_open() or (interaction_panel and interaction_panel.visible):
