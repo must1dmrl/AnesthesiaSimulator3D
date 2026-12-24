@@ -1,0 +1,85 @@
+name: Build Android APK (Godot 4.4)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.4-stable"
+      GODOT_TEMPLATE_DIR: "4.4.stable"
+      APK_NAME: "AnesthesiaSimulator3D-v2.5-android-arm64.apk"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download Godot 4.4 & Export Templates
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}" "$HOME/.config/godot"
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates_raw
+          mv /tmp/templates_raw/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_raw
+
+      - name: Configure Android SDK & Debug Keystore
+        run: |
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK: ${SDK_DIR}"
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$KEYSTORE" ]; then
+            keytool -genkey -v -keystore "$KEYSTORE" -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_DIR}"
+          export/android/debug_keystore = "${KEYSTORE}"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import Project & Export Android APK
+        run: |
+          mkdir -p build
+          "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --import || true
+          "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --export-debug "Android" "../build/${APK_NAME}"
+          ls -lh "build/${APK_NAME}"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnesthesiaSimulator3D-Android-APK
+          path: build/${{ env.APK_NAME }}
+
+      - name: Publish Latest Android APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-android
+          name: "Anestezi Simülatörü 3D — Android APK (Son Sürüm)"
+          body: |
+            Otomatik derlenen Android (`arm64-v8a`) kurulum dosyası (Godot 4.4).
+            İndirip Android telefon veya tabletine doğrudan kurabilirsin.
+          files: build/${{ env.APK_NAME }}
+          make_latest: true

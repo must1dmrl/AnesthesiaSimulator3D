@@ -1,0 +1,15 @@
+# Godot 4 cache & local editor files
+.godot/
+*.import
+export_credentials.cfg
+
+# Build outputs
+build/
+*.apk
+*.aab
+
+# Python / OS noise
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
