@@ -110,6 +110,30 @@ const DRUGS := {
         "onset": 30.0, "duration": 3600.0, "route": "intrathecal",
         "note": "Yalnızca intratekal verilir; damar içine verilmesi yaşamı tehdit eder."
     },
+    "sugammadex": {
+        "name": "Sugammadeks 100 mg/mL", "short": "Sugammadeks", "class": "NMB geri çevirici",
+        "unit": "mg", "conc": 100.0, "vial_ml": 2.0, "conc_text": "100 mg/mL",
+        "dose_mode": "per_kg", "ref": 2.0, "min": 2.0, "max": 4.0, "danger": 16.0, "dose_unit": "mg/kg",
+        "hyp": 0.0, "analg": 0.0, "nmb": 0.0, "resp": 0.0, "sbp_pct": 0.0, "hr_add": 0.0,
+        "onset": 6.0, "duration": 600.0, "reverses": "rocuronium",
+        "note": "Rokuronyumu hızla enkapsüle ederek kas gevşemesini geri çevirir."
+    },
+    "neostigmine": {
+        "name": "Neostigmin 0,5 mg/mL", "short": "Neostigmin", "class": "NMB geri çevirici",
+        "unit": "mg", "conc": 0.5, "vial_ml": 5.0, "conc_text": "0,5 mg/mL",
+        "dose_mode": "per_kg", "ref": 0.04, "min": 0.03, "max": 0.07, "danger": 0.12, "dose_unit": "mg/kg",
+        "hyp": 0.0, "analg": 0.0, "nmb": 0.0, "resp": 0.0, "sbp_pct": -4.0, "hr_add": -16.0,
+        "onset": 14.0, "duration": 300.0, "reverses": "nondepolarizing",
+        "note": "Antikolinesteraz; kas gevşemesini geri çevirir. Bradikardi önlemi için atropinle birlikte verilir."
+    },
+    "bupivacaine_block": {
+        "name": "Bupivakain %0,25 (Periferik Blok)", "short": "Bupivakain %0,25", "class": "Lokal anestezik (perinöral)",
+        "unit": "mg", "conc": 2.5, "vial_ml": 20.0, "conc_text": "2,5 mg/mL (%0,25)",
+        "dose_mode": "fixed", "ref": 50.0, "min": 35.0, "max": 60.0, "danger": 150.0, "dose_unit": "mg",
+        "hyp": 0.0, "analg": 0.0, "nmb": 0.0, "resp": 0.0, "sbp_pct": 0.0, "hr_add": 0.0,
+        "onset": 20.0, "duration": 3600.0, "route": "perineural",
+        "note": "USG eşliğinde sinir çevresine (perinöral) uygulanır; damar içine enjeksiyon toksiktir."
+    },
 }
 
 const SYRINGE_SIZES := [2.0, 5.0, 10.0, 20.0]
@@ -119,18 +143,22 @@ const GROUP_OF := {
     "propofol": "hypnotic", "etomidate": "hypnotic", "ketamine": "hypnotic",
     "fentanyl": "opioid", "remifentanil": "opioid",
     "rocuronium": "nmb", "succinylcholine": "nmb",
+    "sugammadex": "reversal", "neostigmine": "reversal",
     "atropine": "anticholinergic", "ephedrine": "vasopressor", "phenylephrine": "vasopressor",
     "ondansetron": "antiemetic", "bupivacaine_spinal": "local_anesthetic",
+    "bupivacaine_block": "nerve_block",
 }
-const GROUP_ORDER := ["hypnotic", "opioid", "nmb", "vasopressor", "anticholinergic", "antiemetic", "local_anesthetic"]
+const GROUP_ORDER := ["hypnotic", "opioid", "nmb", "reversal", "vasopressor", "anticholinergic", "antiemetic", "local_anesthetic", "nerve_block"]
 const GROUP_TITLES := {
     "hypnotic": "UYUTUCU AJANLAR (indüksiyon) — birini seç",
     "opioid": "OPİOİDLER — birini seç",
     "nmb": "KAS GEVŞETİCİLER — birini seç",
+    "reversal": "NMB GERİ ÇEVİRİCİLER (uyanma / ekstübasyon)",
     "vasopressor": "VAZOPRESÖRLER — aynı anda tek ilaç",
     "anticholinergic": "ANTİKOLİNERJİK",
     "antiemetic": "ANTİEMETİK",
     "local_anesthetic": "SPİNAL LOKAL ANESTEZİK",
+    "nerve_block": "USG PERİFERİK BLOK LOKAL ANESTEZİĞİ",
 }
 
 

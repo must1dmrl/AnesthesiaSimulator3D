@@ -101,13 +101,16 @@ func airway_set_ventilation(mode: String) -> void:
     if mode == "tube":
         patient.airway_device = "tube"
         patient.bag_time_left = 45.0       # manual bag ventilation; then the machine must take over
+    elif mode == "lma":
+        patient.airway_device = "lma"
+        patient.bag_time_left = 45.0
     elif mode == "esophageal":
         patient.airway_device = "esophageal"
     elif mode == "none":
         patient.airway_device = "none"
 
 
-# --- Drug system hooks ---
+# --- Drug & fluid system hooks ---
 func set_patient_weight(kg: float) -> void:
     patient.weight_kg = kg
 
@@ -115,6 +118,19 @@ func give_drug(id: String, amount: float, route: String = "iv") -> Dictionary:
     var result: Dictionary = patient.give_drug(id, amount, route)
     if bool(result.get("ok", false)):
         simulation_event.emit(str(result.get("text", "")))
+    return result
+
+func give_fluid_bolus(ml: float = 250.0) -> Dictionary:
+    var result: Dictionary = patient.give_fluid_bolus(ml)
+    if bool(result.get("ok", false)):
+        simulation_event.emit(str(result.get("text", "")))
+    return result
+
+func extubate_patient() -> Dictionary:
+    var result: Dictionary = patient.extubate()
+    if bool(result.get("ok", false)):
+        simulation_event.emit(str(result.get("text", "")))
+    monitor_updated.emit(patient.get_monitor_values())
     return result
 
 
@@ -131,3 +147,4 @@ func set_vent(settings: Dictionary) -> void:
 
 func set_patient_height(cm: float) -> void:
     patient.height_cm = cm
+

@@ -509,6 +509,14 @@ func _play_intro() -> void:
 # ====================================================================== panels
 
 func _fill_cases(content: VBoxContainer) -> void:
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    content.add_child(scroll)
+    var list_col := VBoxContainer.new()
+    list_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    list_col.add_theme_constant_override("separation", 10)
+    scroll.add_child(list_col)
     for c in CaseDataScript.all_cases():
         var entry: Dictionary = c
         var card := PanelContainer.new()
@@ -518,29 +526,20 @@ func _fill_cases(content: VBoxContainer) -> void:
         card.add_child(row)
         var info := VBoxContainer.new()
         info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        info.add_theme_constant_override("separation", 5)
+        info.add_theme_constant_override("separation", 4)
         row.add_child(info)
         info.add_child(_label("VAKA %03d" % int(entry["number"]), 13, ACCENT, 4, true))
-        info.add_child(_label(str(entry["title"]), 20, TEXT_COLOR, 0, true))
-        info.add_child(_label(str(entry["subtitle"]), 14, MUTED))
+        info.add_child(_label(str(entry["title"]), 18, TEXT_COLOR, 0, true))
+        info.add_child(_label(str(entry["subtitle"]), 13, MUTED))
         info.add_child(_label(str(entry["tags"]), 12, Color("#7fb8a6")))
         var choose := Button.new()
         choose.text = "VAKAYI SEÇ  ▶"
-        choose.custom_minimum_size = Vector2(190, 64)
+        choose.custom_minimum_size = Vector2(180, 58)
         choose.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-        _style_button(choose, 16, true)
+        _style_button(choose, 15, true)
         choose.pressed.connect(_on_case_chosen.bind(str(entry["id"])))
         row.add_child(choose)
-        content.add_child(card)
-    for n in [3]:
-        var locked := PanelContainer.new()
-        locked.add_theme_stylebox_override("panel", _box_style(Color(0.04, 0.07, 0.09, 0.7), Color(0.16, 0.24, 0.28, 0.7), 1, 10))
-        var inner := VBoxContainer.new()
-        inner.add_theme_constant_override("separation", 4)
-        locked.add_child(inner)
-        inner.add_child(_label("VAKA %03d" % int(n), 13, Color("#6f8791"), 4, true))
-        inner.add_child(_label("GELİŞTİRME AŞAMASINDA", 15, AMBER, 3, true))
-        content.add_child(locked)
+        list_col.add_child(card)
 
 
 func _fill_settings(content: VBoxContainer) -> void:
@@ -599,8 +598,8 @@ func _fill_settings(content: VBoxContainer) -> void:
         quality_buttons.append(q)
     content.add_child(_label("Düşük: 3D kenar yumuşatma kapalı, canlı ekranlar düşük çözünürlük (tablet pili ve akıcılık için).", 12, Color("#6f8791")))
 
-    # Look sensitivity.
-    content.add_child(_section("KONTROL"))
+    # Look sensitivity & teaching hints.
+    content.add_child(_section("KONTROL & EĞİTİM"))
     var sensitivity_row := HBoxContainer.new()
     sensitivity_row.add_theme_constant_override("separation", 16)
     content.add_child(sensitivity_row)
@@ -620,10 +619,22 @@ func _fill_settings(content: VBoxContainer) -> void:
     sensitivity_value_label.custom_minimum_size = Vector2(60, 0)
     sensitivity_row.add_child(sensitivity_value_label)
 
+    var hints_cb := CheckButton.new()
+    hints_cb.name = "HintsToggle"
+    hints_cb.text = "Klinik ipuçlarını göster (hoca gözetiminde kapatılabilir)"
+    hints_cb.button_pressed = bool(settings.get("guided_hints", true))
+    hints_cb.custom_minimum_size = Vector2(0, 44)
+    hints_cb.focus_mode = Control.FOCUS_NONE
+    hints_cb.add_theme_font_size_override("font_size", 14)
+    hints_cb.toggled.connect(func(v: bool):
+        settings["guided_hints"] = v
+        GameSettingsScript.save_settings(settings))
+    content.add_child(hints_cb)
+
     debug_toggle = CheckButton.new()
     debug_toggle.text = "Geliştirici: çarpışma kutularını göster (mavi: katı, turuncu: tıklama alanı)"
     debug_toggle.button_pressed = bool(settings.get("debug_collisions", false))
-    debug_toggle.custom_minimum_size = Vector2(0, 48)
+    debug_toggle.custom_minimum_size = Vector2(0, 44)
     debug_toggle.focus_mode = Control.FOCUS_NONE
     debug_toggle.add_theme_font_size_override("font_size", 14)
     debug_toggle.toggled.connect(_on_debug_toggled)
@@ -631,7 +642,7 @@ func _fill_settings(content: VBoxContainer) -> void:
 
     var reset := Button.new()
     reset.text = "VARSAYILANLARA DÖN"
-    reset.custom_minimum_size = Vector2(260, 52)
+    reset.custom_minimum_size = Vector2(260, 48)
     _style_button(reset, 15, false)
     reset.pressed.connect(_on_settings_reset)
     content.add_child(reset)
@@ -645,6 +656,9 @@ func _refresh_settings_ui() -> void:
         alarm_toggle.set_pressed_no_signal(bool(settings.get("alarm_sound", true)))
     if debug_toggle != null:
         debug_toggle.set_pressed_no_signal(bool(settings.get("debug_collisions", false)))
+    var hcb := overlay_settings.find_child("HintsToggle", true, false) as CheckButton if overlay_settings != null else null
+    if hcb != null:
+        hcb.set_pressed_no_signal(bool(settings.get("guided_hints", true)))
     var quality := int(settings.get("quality", 1))
     for i in range(quality_buttons.size()):
         quality_buttons[i].set_pressed_no_signal(i == quality)

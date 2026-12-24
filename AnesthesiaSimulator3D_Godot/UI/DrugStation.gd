@@ -164,6 +164,10 @@ func _class_color(drug_class: String) -> Color:
         return Color("#b982ff")
     if drug_class.contains("Antikolinerjik"):
         return Color("#5ed48a")
+    if drug_class.contains("NMB geri"):
+        return Color("#52e0c4")
+    if drug_class.contains("Lokal anestezik"):
+        return Color("#7cd2ff")
     if drug_class.contains("Antiemetik"):
         return Color("#ff9a8a")
     return Color("#b8c2c8")
@@ -353,10 +357,31 @@ func _build_admin() -> Control:
     admin_check.custom_minimum_size.y = 48
     admin_check.toggled.connect(_on_admin_check)
     right_box.add_child(admin_check)
-    admin_button = _button("DAMAR YOLUNDAN UYGULA (IV)", _give_selected, 60.0)
+    admin_button = _button("DAMAR YOLUNDAN UYGULA (IV)", _give_selected, 54.0)
     admin_button.disabled = true
     right_box.add_child(admin_button)
+    var fluid_sep := HSeparator.new()
+    right_box.add_child(fluid_sep)
+    right_box.add_child(_label("IV SIVI YÖNETİMİ (KRİSTALOİD — %0,9 NaCl / RİNGER LAKTAT)", 13, ACCENT))
+    var fluid_row := HBoxContainer.new()
+    fluid_row.add_theme_constant_override("separation", 10)
+    right_box.add_child(fluid_row)
+    var b250 := _button("💧 +250 mL Bolus", _give_fluid_bolus.bind(250.0), 46.0)
+    b250.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    fluid_row.add_child(b250)
+    var b500 := _button("💧 +500 mL Bolus", _give_fluid_bolus.bind(500.0), 46.0)
+    b500.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    fluid_row.add_child(b500)
     return row
+
+
+func _give_fluid_bolus(ml: float) -> void:
+    if sim_manager == null or not sim_manager.has_method("give_fluid_bolus"):
+        return
+    AudioManagerScript.play_event("inject")
+    var result: Dictionary = sim_manager.call("give_fluid_bolus", ml)
+    log_label.text = str(result.get("text", "IV sıvı verildi."))
+    drug_given.emit("iv_fluid", ml, result)
 
 
 # ---------------------------------------------------------------- open / close
@@ -653,7 +678,7 @@ func _give_selected() -> void:
     if bool(result.get("ok", false)):
         s["volume"] = float(s["volume"]) - admin_volume
         var group := DrugDataScript.group_of(drug_id)
-        if group != "vasopressor":
+        if not (group in ["vasopressor", "reversal", "anticholinergic"]):
             locked[group] = true
         if float(s["volume"]) <= 0.05:
             prepared.remove_at(admin_index)

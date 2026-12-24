@@ -63,6 +63,18 @@ var _vol_hr: float = 0.0
 var _vol_resp: float = 0.0
 var drug_log: Array = []
 
+# Additional clerkship tracking & emergence / fluid / USG block state
+var lowest_spo2: float = 98.0
+var fluid_given_ml: float = 0.0
+var fluid_sbp_bonus: float = 0.0
+var reversal_given: bool = false
+var extubated: bool = false
+var intubation_seconds: float = 0.0
+var auscultation_done: bool = false
+var auscultation_result: String = ""
+var usg_block_active: bool = false
+var usg_block_age: float = 0.0
+
 var _target_hr := 78.0
 var _target_sbp := 118.0
 var _target_dbp := 76.0
@@ -120,6 +132,16 @@ func reset() -> void:
     _vol_sbp = 0.0
     _vol_hr = 0.0
     _vol_resp = 0.0
+    lowest_spo2 = 98.0
+    fluid_given_ml = 0.0
+    fluid_sbp_bonus = 0.0
+    reversal_given = false
+    extubated = false
+    intubation_seconds = 0.0
+    auscultation_done = false
+    auscultation_result = ""
+    usg_block_active = false
+    usg_block_age = 0.0
 
 # Airway state only (used when the airway lab opens): drug effects, spinal block and vitals are kept.
 func reset_airway_only() -> void:
@@ -142,7 +164,34 @@ func begin_apnea() -> void:
     anesthetic_depth = maxf(anesthetic_depth, 0.55)
     neuromuscular_effect = maxf(neuromuscular_effect, 0.9)
 
-# Gives a drug. amount is in the drug's own unit (mg or mcg). route: "iv" or "intrathecal".
+func tof_ratio() -> float:
+    var nmb := clampf(maxf(neuromuscular_effect, drug_nmb), 0.0, 1.0)
+    return clampf(1.0 - nmb, 0.0, 1.0)
+
+func give_fluid_bolus(ml: float = 250.0) -> Dictionary:
+    fluid_given_ml += ml
+    fluid_sbp_bonus = minf(fluid_sbp_bonus + 11.0 * (ml / 250.0), 30.0)
+    hypotension_event = maxf(hypotension_event - 0.35 * (ml / 250.0), 0.0)
+    var text := "IV kristaloid bolusu verildi: +%d mL (toplam %d mL)." % [roundi(ml), roundi(fluid_given_ml)]
+    drug_log.append({"id": "iv_fluid", "amount": ml, "route": "iv", "rating": "uygun"})
+    return {"ok": true, "text": text, "total_ml": fluid_given_ml}
+
+func extubate() -> Dictionary:
+    var prev_device := airway_device
+    vent_on = false
+    vent_connected = false
+    airway_device = "none"
+    vent_mode = "none"
+    bag_time_left = 0.0
+    apnea_active = false
+    apnea_from_drugs = false
+    extubated = true
+    anesthetic_depth = minf(anesthetic_depth, 0.12)
+    oxygen_fraction = 0.80
+    var device_label := "LMA çıkarıldı" if prev_device == "lma" else "Endotrakeal tüp çıkarıldı (ekstübasyon)"
+    return {"ok": true, "text": "%s; hasta spontan soluyor, yüz maskesi ile O₂ veriliyor." % device_label}
+
+# Gives a drug. amount is in the drug's own unit (mg or mcg). route: "iv", "intrathecal" or "perineural".
 # Returns {"ok", "rating", "per_kg", "text", "critical"} for the UI.
 func give_drug(id: String, amount: float, route: String = "iv") -> Dictionary:
     var d: Dictionary = DrugDataScript.get_drug(id)
@@ -153,21 +202,39 @@ func give_drug(id: String, amount: float, route: String = "iv") -> Dictionary:
     var critical := false
     var text := "%s uygulandı: %s." % [str(d["short"]), DrugDataScript.describe_amount(id, amount, weight_kg)]
     if needed_route == "intrathecal" and route != "intrathecal":
-        # Intravenous local anaesthetic overdose: life-threatening in this teaching model.
         critical = true
         hypotension_event = 1.0
         hypoventilation_event = 1.0
         text = "YANLIŞ YOL: spinal lokal anestezik damar içine verildi (sistemik toksisite)!"
-    elif needed_route == "iv" and route == "intrathecal":
+    elif needed_route == "perineural" and route != "perineural":
         critical = true
         hypotension_event = 0.9
-        text = "YANLIŞ YOL: bu ilaç intratekal verilmez!"
+        hypoventilation_event = 0.8
+        text = "YANLIŞ YOL: periferik blok lokal anesteziği damar içine verildi (LAST / toksisite riski)!"
+    elif needed_route == "iv" and route != "iv":
+        critical = true
+        hypotension_event = 0.9
+        text = "YANLIŞ YOL: bu ilaç yalnızca damar içi (IV) uygulanır!"
     elif needed_route == "intrathecal":
         spinal_target_level = clampf(13.0 - (amount - 7.5) * 0.6, 3.0, 13.0)
         spinal_age = 0.0
+    elif needed_route == "perineural":
+        usg_block_active = true
+        usg_block_age = 0.0
+        analgesia_effect = maxf(analgesia_effect, 0.75)
+        text = "%s perinöral enjekte edildi (%s): femoral sinir çevresinde yayılım gözlendi." % [str(d["short"]), DrugDataScript.describe_amount(id, amount, weight_kg)]
     else:
         var ref: float = DrugDataScript.reference_amount(id, weight_kg)
         active_drugs.append({"id": id, "rel": amount / ref, "t": 0.0, "scale": 1.0})
+        if d.has("reverses"):
+            reversal_given = true
+            neuromuscular_effect = 0.0
+            for entry in active_drugs:
+                var e: Dictionary = entry
+                if str(e["id"]) == "rocuronium":
+                    e["scale"] = 0.0
+            drug_nmb = 0.0
+            text += " Nöromusküler blok hızla geri çevriliyor (TOF yükseliyor)."
         if rating == "tehlikeli":
             critical = true
             hypotension_event = maxf(hypotension_event, 0.8)
@@ -181,8 +248,11 @@ func give_drug(id: String, amount: float, route: String = "iv") -> Dictionary:
 func ideal_body_weight() -> float:
     return 50.0 + 0.91 * (height_cm - 152.4)    # male formula; the teaching cases use male patients
 
+func has_secured_airway() -> bool:
+    return airway_device == "tube" or airway_device == "lma"
+
 func machine_ventilating() -> bool:
-    return vent_on and vent_connected and airway_device == "tube"
+    return vent_on and vent_connected and has_secured_airway()
 
 func minute_ventilation() -> float:
     if machine_ventilating():
@@ -190,7 +260,8 @@ func minute_ventilation() -> float:
     return 500.0 * 12.0 / 1000.0       # manual bag ventilation
 
 func peak_pressure() -> float:
-    return vent_peep + vent_vt / 50.0 + 4.0
+    var resist := 2.5 if airway_device == "lma" else 4.0
+    return vent_peep + vent_vt / 50.0 + resist
 
 func plateau_pressure() -> float:
     return vent_peep + vent_vt / 50.0
@@ -208,7 +279,7 @@ func vent_params() -> Dictionary:
     return {
         "vt": vent_vt, "rr": vent_rr, "peep": vent_peep, "ppeak": peak_pressure(), "pplat": plateau_pressure(),
         "fio2": oxygen_fraction, "mv": minute_ventilation(), "et_agent": et_agent, "mac": mac_fraction(),
-        "bis": bis_like(), "on": vent_on, "connected": vent_connected, "device": airway_device,
+        "bis": bis_like(), "tof": tof_ratio(), "on": vent_on, "connected": vent_connected, "device": airway_device,
         "fgf": fgf, "vaporizer": vaporizer, "ibw": ideal_body_weight(), "machine": machine_ventilating()
     }
 
@@ -297,8 +368,8 @@ func step(delta: float) -> void:
     _target_sbp = 118.0 - depth * 22.0 + sympathetic * 28.0 - hypotension_event * 38.0
     _target_dbp = 76.0 - depth * 15.0 + sympathetic * 16.0 - hypotension_event * 24.0
 
-    _target_sbp = _target_sbp * (1.0 + drug_sbp_pct / 100.0)
-    _target_dbp = _target_dbp * (1.0 + drug_sbp_pct / 100.0 * 0.8)
+    _target_sbp = _target_sbp * (1.0 + drug_sbp_pct / 100.0) + fluid_sbp_bonus
+    _target_dbp = _target_dbp * (1.0 + drug_sbp_pct / 100.0 * 0.8) + fluid_sbp_bonus * 0.6
     _target_hr += drug_hr_add
     var effective_ventilation := maxf(0.0, ventilation_rate * (1.0 - nmb * 0.85) * (1.0 - hypoventilation_event * 0.65) * (1.0 - clampf(drug_resp, 0.0, 1.0) * 0.95))
     var volume_factor := clampf(ventilation_volume / 450.0, 0.35, 1.5)
@@ -308,8 +379,8 @@ func step(delta: float) -> void:
     _target_rr = effective_ventilation
     _target_spo2 = clampf(97.5 + (oxygen_fraction - 0.5) * 12.0 - obstruction * 25.0 - hypoventilation_event * 12.0, 55.0, 100.0)
 
-    # Tracheal tube: ventilation comes from the bag (a short time after intubation) or from the machine.
-    if airway_device == "tube":
+    # Secured airway (ETT or LMA): ventilation comes from bag (briefly) or anaesthesia ventilator.
+    if has_secured_airway():
         bag_time_left = maxf(0.0, bag_time_left - delta)
         vent_mode = "tube" if (machine_ventilating() or bag_time_left > 0.0) else "none"
         if machine_ventilating() and not apnea_active:
@@ -319,7 +390,7 @@ func step(delta: float) -> void:
     elif airway_device == "esophageal":
         vent_mode = "esophageal"
     # Awareness risk: paralysed but not deeply enough asleep.
-    if nmb >= 0.5 and total_hypnosis() < 0.35 and (airway_device == "tube" or apnea_active):
+    if nmb >= 0.5 and total_hypnosis() < 0.35 and (has_secured_airway() or apnea_active):
         awareness_time += delta
         if awareness_time > 12.0:
             awareness_flag = true
@@ -337,7 +408,7 @@ func step(delta: float) -> void:
         apnea_from_drugs = false
     if apnea_active:
         # Without ventilation the oxygen reserve is consumed (longer after preoxygenation);
-        # mask or tracheal-tube ventilation restores SpO2. An esophageal tube gives no gas exchange.
+        # mask or secured-airway ventilation restores SpO2. An esophageal tube gives no gas exchange.
         apnea_time += delta
         var ventilating: bool = vent_mode == "mask" or vent_mode == "tube"
         var reserve_seconds: float = 75.0 if preoxygenated else 18.0
@@ -365,9 +436,13 @@ func step(delta: float) -> void:
     diastolic_bp = lerpf(diastolic_bp, clampf(_target_dbp, 25.0, 140.0), alpha)
     if not apnea_active:
         spo2 = lerpf(spo2, _target_spo2, alpha * 0.65)
+    lowest_spo2 = minf(lowest_spo2, spo2)
     etco2 = lerpf(etco2, _target_etco2, alpha)
     respiratory_rate = lerpf(respiratory_rate, _target_rr, alpha)
 
+    if usg_block_active:
+        usg_block_age += delta
+    fluid_sbp_bonus = move_toward(fluid_sbp_bonus, 0.0, delta * 0.06)
     hypotension_event = move_toward(hypotension_event, 0.0, delta * 0.018)
     hypoventilation_event = move_toward(hypoventilation_event, 0.0, delta * 0.012)
 

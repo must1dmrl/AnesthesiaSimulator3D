@@ -2,6 +2,7 @@ extends Node3D
 
 const SimulationManagerScript = preload("res://Core/SimulationManager.gd")
 const AirwayTrainingLabScript = preload("res://Simulation/AirwayTrainingLab.gd")
+const UltrasoundBlockLabScript = preload("res://Simulation/UltrasoundBlockLab.gd")
 const GameSettingsScript = preload("res://Core/GameSettings.gd")
 const GameSessionScript = preload("res://Core/GameSession.gd")
 const CaseDataScript = preload("res://Core/CaseData.gd")
@@ -9,6 +10,9 @@ const CaseFileOverlayScript = preload("res://UI/CaseFileOverlay.gd")
 const SpinalLabScript = preload("res://Simulation/SpinalLab.gd")
 const DrugStationScript = preload("res://UI/DrugStation.gd")
 const VentilatorPanelScript = preload("res://UI/VentilatorPanel.gd")
+const EmergencePanelScript = preload("res://UI/EmergencePanel.gd")
+const MonitorFullscreenScript = preload("res://UI/MonitorFullscreenOverlay.gd")
+const CaseSummaryScript = preload("res://UI/CaseSummaryOverlay.gd")
 const AudioManagerScript = preload("res://Core/AudioManager.gd")
 const PreopPanelScript = preload("res://UI/PreopPanel.gd")
 const DrugDataScript = preload("res://Core/DrugData.gd")
@@ -17,18 +21,40 @@ const MODEL_MED_CABINET := "res://Assets/Models/Medication_Tray_Cabinet_opt.glb"
 const STAGES := [
     {"title":"PREOPERATİF DEĞERLENDİRME","body":"Hasta ameliyathaneye alındı. Kimlik, öykü, alerji ve başlangıç bulgularını değerlendir.","button":"Değerlendirmeyi tamamla"},
     {"title":"SPİNAL ANESTEZİ","body":"Spinal uygulama sonrası blok seviyesi değerlendiriliyor. Eğitim senaryosunda blok cerrahi için yetersiz.","button":"Blok seviyesini değerlendir"},
-    {"title":"GENEL ANESTEZİYE GEÇİŞ","body":"Blok yetersiz. Hasta, ekip ve hava yolu planı yeniden değerlendiriliyor.","button":"Genel anestezi planını onayla"},
-    {"title":"HAVA YOLU YÖNETİMİ","body":"Ekipman ve oksijenasyon kontrolü; entübasyon ve tüp konumunun doğrulanması aşaması.","button":"Hava yolu kontrolünü tamamla"},
-    {"title":"İNTRAOPERATİF TAKİP","body":"Monitörde değişiklik oluştu. Ölçümün doğruluğunu ve hastanın klinik durumunu değerlendir.","button":"Komplikasyonu değerlendir"},
-    {"title":"OPERASYON SONU","body":"Cerrahi tamamlandı. Uyanma ve postoperatif değerlendirme aşaması.","button":"Senaryoyu tamamla"}
+    {"title":"GENEL ANESTEZİYE GEÇİŞ","body":"Blok yetersiz. Hava yolu ekipmanlarını al ve indüksiyon ilaçlarını hazırla.","button":"Genel anestezi planını onayla"},
+    {"title":"3D HAVA YOLU YÖNETİMİ","body":"Hasta üzerinden 3D laringoskopi-entübasyon ve 3 nokta oskültasyonu yap, ardından ventilatöre bağla.","button":"Hava yolu kontrolünü tamamla"},
+    {"title":"İNTRAOPERATİF TAKİP","body":"Anestezi idamesini (sevofluran) sağla ve hasta monitöründeki değişiklikleri değerlendir.","button":"Uyandırma aşamasına geç"},
+    {"title":"UYANDIRMA VE EKSTÜBASYON","body":"Cerrahi tamamlandı. Gazı kapat, kas gevşemesini geri çevir (TOF ≥ %90) ve güvenle ekstübe et.","button":"Uyandırma & Ekstübasyonu Aç"}
 ]
-
 
 const SPINAL_STAGES := [
     {"title": "PREOPERATİF DEĞERLENDİRME", "body": "Hasta spinal anestezi için hazırlanıyor. Kimlik, alerji, pıhtılaşma sonuçları ve sırt muayenesini kontrol et.", "button": "Değerlendirmeyi tamamla"},
     {"title": "SPİNAL ANESTEZİ UYGULAMASI", "body": "Hastayı oturt ve öne eğ, seviyeyi seç, cildi antiseptikle hazırla ve iğneyi subaraknoid boşluğa ulaştır (hasta → spinal uygulamayı başlat).", "button": "Blok takibine geç"},
-    {"title": "BLOK TAKİBİ", "body": "Blok seviyesini soğuk testiyle değerlendir ve hemodinamiği izle.", "button": "Operasyon sonuna geç"},
-    {"title": "OPERASYON SONU", "body": "Operasyon tamamlandı. Vakayı değerlendir.", "button": "Vakayı tamamla"},
+    {"title": "BLOK TAKİBİ", "body": "Blok seviyesini soğuk testiyle değerlendir ve hemodinamiği izle (hipotansiyonda IV sıvı / vazopresör).", "button": "Operasyon sonuna geç"},
+    {"title": "OPERASYON SONU", "body": "Operasyon tamamlandı. Klinik özeti incele.", "button": "Vaka özetini aç"},
+]
+
+const GA_STAGES := [
+    {"title": "PREOPERATİF DEĞERLENDİRME", "body": "Laparoskopik kolesistektomi için hasta ameliyathanede. Dosya, hava yolu ve ekipman kontrolünü tamamla.", "button": "Değerlendirmeyi tamamla"},
+    {"title": "İNDÜKSİYON HAZIRLIĞI", "body": "Laringoskop ve ETT'yi al; ilaç dolabından uyutucu ajan ve kas gevşetici şırıngalarını hazırla.", "button": "İndüksiyon hazırlığını onayla"},
+    {"title": "3D ENTÜBASYON & OSKÜLTASYON", "body": "Hasta üzerinden 3D laringoskopi-entübasyon ve 3 nokta stetoskop oskültasyonunu tamamla, ventilatörü başlat.", "button": "İntraoperatif idameye geç"},
+    {"title": "İNTRAOPERATİF İDAME", "body": "Sevofluran ile anestezi derinliğini koru ve canlı monitörü kontrol et.", "button": "Uyandırma aşamasına geç"},
+    {"title": "UYANDIRMA VE EKSTÜBASYON", "body": "Cerrahi bitti. Gazı kes, NMB geri çevir (Sugammadeks/Neostigmin) ve güvenle ekstübe et.", "button": "Uyandırma & Ekstübasyonu Aç"},
+]
+
+const LMA_STAGES := [
+    {"title": "PREOPERATİF DEĞERLENDİRME", "body": "Kısa elektif diz artroskopisi için LMA planlandı. Dosya, uygunluk ve ekipman kontrolünü tamamla.", "button": "Değerlendirmeyi tamamla"},
+    {"title": "İNDÜKSİYON HAZIRLIĞI (LMA)", "body": "İlaç dolabından uyutucu ajan (Propofol) hazırla. LMA için rutin kas gevşetici gerekmez.", "button": "LMA yerleştirme aşamasına geç"},
+    {"title": "3D LMA YERLEŞTİRME & DOĞRULAMA", "body": "Hasta üzerinden 3D LMA yerleştir, 3 nokta oskültasyonla doğrula ve ventilatöre bağla (Ppeak <20 cmH₂O).", "button": "İntraoperatif takibe geç"},
+    {"title": "İNTRAOPERATİF TAKİP", "body": "Sevofluran idamesini sürdür ve hasta monitörünü kontrol et.", "button": "Uyandırma aşamasına geç"},
+    {"title": "LMA ÇIKARILMASI VE UYANMA", "body": "Girişim bitti. Anestezi gazını kapat, %100 O₂ ver ve LMA'yı güvenle çıkar.", "button": "Uyandırma & LMA Çıkarmayı Aç"},
+]
+
+const USG_STAGES := [
+    {"title": "PREOPERATİF DEĞERLENDİRME", "body": "USG eşliğinde femoral sinir bloğu planlandı. Dosya, NAVEL bilgisi ve ekipman kontrolünü tamamla.", "button": "Değerlendirmeyi tamamla"},
+    {"title": "USG FEMORAL SİNİR BLOĞU", "body": "İlaç dolabından Bupivakain %0,25 hazırla; USG cihazına veya hastaya dokunarak canlı USG bloğunu uygula.", "button": "Blok & monitör takibine geç"},
+    {"title": "BLOK VE HEMODİNAMİ TAKİBİ", "body": "Anterior uyluk/diz duyu kontrolünü yap ve LAST güvenliği açısından monitörü incele.", "button": "Operasyon sonuna geç"},
+    {"title": "VAKA SONU", "body": "USG periferik sinir bloğu tamamlandı. Klinik özeti incele.", "button": "Vaka özetini aç"},
 ]
 var stage_index := 0
 var camera_pivot: Node3D
@@ -70,16 +96,25 @@ var mouse_left_down := false
 var mouse_left_start := Vector2.ZERO
 var last_touch_msec := -1000
 var game_quality := 1
-# Scenario progress flags (case 001): used to gate the stage button and the intubation game.
+var guided_hints := true
+var hints_toggle_btn: Button
+# Scenario progress flags: used to gate the stage button and procedures.
 var case_id := "case_001"
 var stages: Array = STAGES
 var spinal_done := false
+var usg_block_done := false
+var usg_final_score := 0
+var extubation_done := false
 var prepared_syringes: Array = []
 var drug_choices: Dictionary = {}
 var drug_locked: Dictionary = {}
 var drug_station: Control
 var vent_panel: Control
 var preop_panel: Control
+var emergence_panel: Control
+var monitor_overlay: Control
+var summary_overlay: Control
+var usg_overlay: Control
 var preop_state: Dictionary = {"airway": {}, "equipment": {}, "wrong": 0}
 var screen_viewports: Array = []
 var screen_timer := 0.0
@@ -150,6 +185,7 @@ const MODEL_VIAL := MODEL_DIR + "Medication_Vial_opt.glb"
 const MODEL_AMPOULE := MODEL_DIR + "Medication_Ampoule_opt.glb"
 const MODEL_SYRINGE := MODEL_DIR + "Syringe_10mL_Scalable_opt.glb"
 const MODEL_IV_CANNULA := MODEL_DIR + "IV_Cannula_Extension_3Way_opt.glb"
+const MODEL_USG_CART := MODEL_DIR + "USG_Cart_opt.glb"
 const TABLE_MODEL_SCALE := 1.3
 const TABLE_PAD_TOP_Y := 1.15           # pad top is 1.20; the model's back is 5 cm above its lowest point (pelvis), so rest it 5 cm lower
 const TABLE_HEAD_TOP_X := -1.38
@@ -187,12 +223,23 @@ var patient_tube_node: Node3D
 
 func _ready() -> void:
     case_id = GameSessionScript.current_case_id
-    stages = SPINAL_STAGES if case_id == "case_002" else STAGES
+    match case_id:
+        "case_002":
+            stages = SPINAL_STAGES
+        "case_003":
+            stages = GA_STAGES
+        "case_004":
+            stages = LMA_STAGES
+        "case_005":
+            stages = USG_STAGES
+        _:
+            stages = STAGES
     var user_settings: Dictionary = GameSettingsScript.load_settings()
     GameSettingsScript.apply_settings(user_settings, get_viewport())
     look_sensitivity *= float(user_settings.get("look_sensitivity", 1.0))
     game_quality = int(user_settings.get("quality", 1))
     debug_collisions = bool(user_settings.get("debug_collisions", false))
+    guided_hints = bool(user_settings.get("guided_hints", true))
     simulation_manager = SimulationManagerScript.new()
     simulation_manager.name = "SimulationManager"
     add_child(simulation_manager)
@@ -919,6 +966,10 @@ func _install_decor_models() -> void:
         _add_model_collision(equipment_root, "OxygenCylinderModel", cylinder, "", true)
     # Wall gas panel on the left wall, facing into the room (+X).
     _place_model(MODEL_GAS, equipment_root, "WallGasOutletsModel", Vector3(-6.86, 1.7, 0.2), Vector3(0.0, -PI * 0.5, 0.0), 1.6)
+    # Portable Ultrasound Cart (USG) parked near the patient's right side for regional blocks.
+    var usg := _place_model(MODEL_USG_CART, equipment_root, "USGCartModel", Vector3(2.85, 0.0, 2.05), Vector3(0.0, -2.35, 0.0), 1.15)
+    if usg != null:
+        _add_model_collision(equipment_root, "USGCartModel", usg, "USG Cihazı", true, 1000.0, Vector3(0.65, 1.25, 0.65))
 
 func _install_patient_model() -> void:
     var model := _instantiate_model(MODEL_PATIENT)
@@ -1086,8 +1137,21 @@ func _reset_joystick() -> void:
     var center := joystick_base.position + joystick_base.size * 0.5
     joystick_knob.position = center - joystick_knob.size * 0.5
 
+func _any_overlay_open() -> bool:
+    return (equipment_screen != null and equipment_screen.visible) \
+        or (induction_overlay != null and induction_overlay.visible) \
+        or (file_overlay != null and file_overlay.visible) \
+        or (spinal_overlay != null and is_instance_valid(spinal_overlay)) \
+        or (usg_overlay != null and is_instance_valid(usg_overlay)) \
+        or (drug_station != null and is_instance_valid(drug_station) and drug_station.visible) \
+        or (vent_panel != null and is_instance_valid(vent_panel) and vent_panel.visible) \
+        or (preop_panel != null and is_instance_valid(preop_panel) and preop_panel.visible) \
+        or (emergence_panel != null and is_instance_valid(emergence_panel) and emergence_panel.visible) \
+        or (monitor_overlay != null and is_instance_valid(monitor_overlay) and monitor_overlay.visible) \
+        or (summary_overlay != null and is_instance_valid(summary_overlay) and summary_overlay.visible)
+
 func _process_movement(delta: float) -> void:
-    if player == null or (equipment_screen != null and equipment_screen.visible) or (file_overlay != null and file_overlay.visible) or (spinal_overlay != null and is_instance_valid(spinal_overlay)) or (drug_station != null and is_instance_valid(drug_station) and drug_station.visible) or (vent_panel != null and is_instance_valid(vent_panel) and vent_panel.visible) or (preop_panel != null and is_instance_valid(preop_panel) and preop_panel.visible):
+    if player == null or _any_overlay_open():
         return
 
     var keyboard := Vector2.ZERO
@@ -1143,6 +1207,7 @@ func _build_hud() -> void:
     col.add_theme_constant_override("separation", 5)
     panel.add_child(col)
     var top = HBoxContainer.new()
+    top.add_theme_constant_override("separation", 8)
     col.add_child(top)
     var title = Label.new()
     title.text = "ANESTEZİ SİMÜLATÖRÜ 3D  •  VAKA %03d" % _case_number()
@@ -1156,9 +1221,21 @@ func _build_hud() -> void:
     status_label.text = "EĞİTİM MODU"
     status_label.add_theme_color_override("font_color", Color("#63e6aa"))
     top.add_child(status_label)
+    var mon_btn := Button.new()
+    mon_btn.text = "🖥 MONİTÖR"
+    mon_btn.custom_minimum_size = Vector2(126, 36)
+    mon_btn.focus_mode = Control.FOCUS_NONE
+    mon_btn.pressed.connect(_open_monitor_fullscreen)
+    top.add_child(mon_btn)
+    hints_toggle_btn = Button.new()
+    hints_toggle_btn.text = "💡 İPUCU: AÇIK" if guided_hints else "💡 İPUCU: KAPALI"
+    hints_toggle_btn.custom_minimum_size = Vector2(146, 36)
+    hints_toggle_btn.focus_mode = Control.FOCUS_NONE
+    hints_toggle_btn.pressed.connect(_toggle_guided_hints)
+    top.add_child(hints_toggle_btn)
     var menu_button := Button.new()
     menu_button.text = "☰  MENÜ"
-    menu_button.custom_minimum_size = Vector2(150, 38)
+    menu_button.custom_minimum_size = Vector2(124, 36)
     menu_button.focus_mode = Control.FOCUS_NONE
     menu_button.pressed.connect(_on_menu_pressed.bind(menu_button))
     top.add_child(menu_button)
@@ -1314,101 +1391,179 @@ func _case_number() -> int:
     var data: Dictionary = CaseDataScript.get_case(case_id)
     return int(data.get("number", 1))
 
+func _is_emergence_case() -> bool:
+    return case_id in ["case_001", "case_003", "case_004"]
+
+func _is_emergence_stage() -> bool:
+    return _is_emergence_case() and stage_index == stages.size() - 1
+
 func _procedure_unlocked() -> bool:
-    if case_id == "case_002":
-        return stage_index >= 1
-    return _can_intubate()
+    match case_id:
+        "case_002", "case_005":
+            return stage_index >= 1
+        "case_003", "case_004":
+            return stage_index >= 2
+        _:
+            return _can_intubate()
 
 func _refresh_procedure_button(button: Button) -> void:
     var unlocked := _procedure_unlocked()
     button.disabled = not unlocked
-    if case_id == "case_002":
-        button.text = "SPİNAL ANESTEZİ UYGULAMASINI BAŞLAT" if unlocked else "KİLİTLİ • önce preoperatif değerlendirmeyi tamamla"
-    else:
-        button.text = "2D ENTÜBASYON EĞİTİMİNİ AÇ" if unlocked else "KİLİTLİ • önce blok değerlendirmesi ve genel anestezi planı"
+    match case_id:
+        "case_002":
+            button.text = "3D SPİNAL ANESTEZİ UYGULAMASINI BAŞLAT" if unlocked else "KİLİTLİ • önce preoperatif değerlendirmeyi tamamla"
+        "case_004":
+            button.text = "3D LMA YERLEŞTİRME & OSKÜLTASYON" if unlocked else "KİLİTLİ • önce preop ve indüksiyon hazırlığı"
+        "case_005":
+            button.text = "USG FEMORAL SİNİR BLOĞUNU BAŞLAT" if unlocked else "KİLİTLİ • önce preoperatif değerlendirmeyi tamamla"
+        "case_003":
+            button.text = "3D ENTÜBASYON & OSKÜLTASYONU AÇ" if unlocked else "KİLİTLİ • önce indüksiyon hazırlığını tamamla"
+        _:
+            button.text = "3D ENTÜBASYON & OSKÜLTASYONU AÇ" if unlocked else "KİLİTLİ • önce blok değerlendirmesi ve genel anestezi planı"
 
 func _on_procedure_button_pressed() -> void:
-    if case_id == "case_002":
-        _open_spinal_training()
-    else:
-        _open_induction_training()
+    match case_id:
+        "case_002":
+            _open_spinal_training()
+        "case_005":
+            _open_usg_training()
+        _:
+            _open_induction_training()
 
 func _is_block_stage() -> bool:
-    return (case_id == "case_001" and stage_index == 1) or (case_id == "case_002" and stage_index == 2)
+    return (case_id == "case_001" and stage_index == 1) \
+        or (case_id == "case_002" and stage_index == 2) \
+        or (case_id == "case_005" and stage_index == 2)
 
 func _sim_stage() -> int:
-    if case_id == "case_002":
-        var mapping := [0, 0, 1, 5]
-        return int(mapping[mini(stage_index, mapping.size() - 1)])
-    return stage_index
+    match case_id:
+        "case_002":
+            var mapping := [0, 0, 1, 5]
+            return int(mapping[mini(stage_index, mapping.size() - 1)])
+        "case_003", "case_004":
+            var mapping_ga := [0, 2, 3, 4, 5]
+            return int(mapping_ga[mini(stage_index, mapping_ga.size() - 1)])
+        "case_005":
+            var mapping_usg := [0, 0, 1, 5]
+            return int(mapping_usg[mini(stage_index, mapping_usg.size() - 1)])
+        _:
+            return stage_index
 
 func _can_intubate() -> bool:
-    # Intubation opens only after the block was judged insufficient and the general anaesthesia plan is confirmed.
+    if case_id in ["case_003", "case_004"]:
+        return stage_index >= 2
     return stage_index >= 3
+
+func _preop_missing() -> Array:
+    var m: Array = []
+    var checked := 0
+    for state in patient_check_states:
+        if state:
+            checked += 1
+    if checked < 3:
+        m.append("hasta kontrol listesi (%d/3)" % checked)
+    if not patient_file_opened:
+        m.append("hasta dosyasını oku (masadaki kağıt)")
+    if not _preop_complete():
+        m.append("ön değerlendirme ve ekipman kontrolünü tamamla (hasta dosyası → ön değerlendirme)")
+    return m
 
 func _stage_missing() -> Array:
     var missing: Array = []
-    if case_id == "case_002":
-        match stage_index:
-            0:
-                var checked_spinal := 0
-                for state in patient_check_states:
-                    if state:
-                        checked_spinal += 1
-                if checked_spinal < 3:
-                    missing.append("hasta kontrol listesi (%d/3)" % checked_spinal)
-                if not patient_file_opened:
-                    missing.append("hasta dosyasını oku (masadaki kağıt)")
-                if not _preop_complete():
-                    missing.append("ön değerlendirme ve ekipman kontrolünü tamamla (hasta dosyası → ön değerlendirme)")
-            1:
-                if not spinal_done:
-                    if not _has_syringe_of(["bupivacaine_spinal"]):
-                        missing.append("spinal ilacı hazırla (ilaç dolabı → Bupivakain spinal)")
-                    missing.append("spinal uygulamayı tamamla (hasta → spinal uygulamayı başlat)")
-            2:
-                if not block_assessed:
-                    missing.append("blok seviyesini değerlendir")
-                if not monitor_inspected:
-                    missing.append("hasta monitörünü incele")
-                if simulation_manager != null and float(simulation_manager.patient.systolic_bp) < 90.0:
-                    missing.append("hipotansiyonu tedavi et (efedrin veya fenilefrin)")
-        return missing
-    match stage_index:
-        0:
-            var checked := 0
-            for state in patient_check_states:
-                if state:
-                    checked += 1
-            if checked < 3:
-                missing.append("hasta kontrol listesi (%d/3)" % checked)
-            if not patient_file_opened:
-                missing.append("hasta dosyasını oku (masadaki kağıt)")
-            if not _preop_complete():
-                missing.append("ön değerlendirme ve ekipman kontrolünü tamamla (hasta dosyası → ön değerlendirme)")
-        1:
-            if not block_assessed:
-                missing.append("blok seviyesini değerlendir")
-        2:
-            if not ("Laringoskop" in inventory_items):
-                missing.append("laringoskopu al")
-            if not ("Endotrakeal tüp" in inventory_items):
-                missing.append("endotrakeal tüpü al")
-            if not _has_syringe_of(["propofol", "etomidate", "ketamine"]):
-                missing.append("uyutucu ajan şırıngası hazırla (ilaç dolabı)")
-            if not _has_syringe_of(["rocuronium", "succinylcholine"]):
-                missing.append("kas gevşetici şırıngası hazırla (ilaç dolabı)")
-        3:
-            if not airway_path_correct:
-                missing.append("hastayı entübe et (hasta → 2D entübasyon)")
-            elif not _machine_ventilating():
-                missing.append("devreyi tüpe bağla ve ventilatörü başlat (anestezi cihazı ekranı)")
-        4:
-            if not monitor_inspected:
-                missing.append("hasta monitörünü incele")
-            if simulation_manager != null and float(simulation_manager.patient.total_hypnosis()) < 0.5:
-                missing.append("anestezi idamesini sağla: sevofluranı aç (anestezi cihazı ekranı)")
-    return missing
+    if stage_index == 0:
+        return _preop_missing()
+    match case_id:
+        "case_002":
+            match stage_index:
+                1:
+                    if not spinal_done:
+                        if not _has_syringe_of(["bupivacaine_spinal"]):
+                            missing.append("spinal ilacı hazırla (ilaç dolabı → Bupivakain spinal)")
+                        missing.append("spinal uygulamayı tamamla (hasta → spinal uygulamayı başlat)")
+                2:
+                    if not block_assessed:
+                        missing.append("blok seviyesini değerlendir")
+                    if not monitor_inspected:
+                        missing.append("hasta monitörünü incele (🖥 MONİTÖR veya 3D monitör)")
+                    if simulation_manager != null and float(simulation_manager.patient.systolic_bp) < 90.0:
+                        missing.append("hipotansiyonu tedavi et (IV sıvı bolusu / efedrin / fenilefrin)")
+            return missing
+        "case_003":
+            match stage_index:
+                1:
+                    if not ("Laringoskop" in inventory_items):
+                        missing.append("laringoskopu al")
+                    if not ("Endotrakeal tüp" in inventory_items):
+                        missing.append("endotrakeal tüpü al")
+                    if not _has_syringe_of(["propofol", "etomidate", "ketamine"]):
+                        missing.append("uyutucu ajan şırıngası hazırla (ilaç dolabı)")
+                    if not _has_syringe_of(["rocuronium", "succinylcholine"]):
+                        missing.append("kas gevşetici şırıngası hazırla (ilaç dolabı)")
+                2:
+                    if not airway_path_correct:
+                        missing.append("hastayı 3D entübe et ve oskültasyon yap (hasta → 3D entübasyon)")
+                    elif not _machine_ventilating():
+                        missing.append("devreyi tüpe bağla ve ventilatörü başlat (anestezi cihazı ekranı)")
+                3:
+                    if not monitor_inspected:
+                        missing.append("hasta monitörünü incele (🖥 MONİTÖR)")
+                    if simulation_manager != null and float(simulation_manager.patient.total_hypnosis()) < 0.5:
+                        missing.append("anestezi idamesini sağla: sevofluranı aç (ventilatör paneli)")
+            return missing
+        "case_004":
+            match stage_index:
+                1:
+                    if not _has_syringe_of(["propofol", "etomidate", "ketamine"]):
+                        missing.append("uyutucu ajan (Propofol) şırıngası hazırla (ilaç dolabı)")
+                2:
+                    if not airway_path_correct:
+                        missing.append("3D LMA yerleştir ve oskültasyon yap (hasta → 3D LMA)")
+                    elif not _machine_ventilating():
+                        missing.append("devreyi LMA'ya bağla ve ventilatörü başlat (ventilatör paneli)")
+                3:
+                    if not monitor_inspected:
+                        missing.append("hasta monitörünü incele (🖥 MONİTÖR)")
+                    if simulation_manager != null and float(simulation_manager.patient.total_hypnosis()) < 0.5:
+                        missing.append("anestezi idamesini sağla: sevofluranı aç (ventilatör paneli)")
+            return missing
+        "case_005":
+            match stage_index:
+                1:
+                    if not usg_block_done:
+                        if not _has_syringe_of(["bupivacaine_block"]):
+                            missing.append("periferik blok ilacı hazırla (ilaç dolabı → Bupivakain %0,25)")
+                        missing.append("USG femoral sinir bloğunu uygula (USG cihazı veya hasta)")
+                2:
+                    if not block_assessed:
+                        missing.append("femoral blok duyu kontrolünü yap")
+                    if not monitor_inspected:
+                        missing.append("hasta monitörünü incele (LAST güvenliği)")
+            return missing
+        _:
+            match stage_index:
+                1:
+                    if not block_assessed:
+                        missing.append("blok seviyesini değerlendir")
+                2:
+                    if not ("Laringoskop" in inventory_items):
+                        missing.append("laringoskopu al")
+                    if not ("Endotrakeal tüp" in inventory_items):
+                        missing.append("endotrakeal tüpü al")
+                    if not _has_syringe_of(["propofol", "etomidate", "ketamine"]):
+                        missing.append("uyutucu ajan şırıngası hazırla (ilaç dolabı)")
+                    if not _has_syringe_of(["rocuronium", "succinylcholine"]):
+                        missing.append("kas gevşetici şırıngası hazırla (ilaç dolabı)")
+                3:
+                    if not airway_path_correct:
+                        missing.append("hastayı 3D entübe et ve oskültasyon yap (hasta → 3D entübasyon)")
+                    elif not _machine_ventilating():
+                        missing.append("devreyi tüpe bağla ve ventilatörü başlat (anestezi cihazı ekranı)")
+                4:
+                    if not monitor_inspected:
+                        missing.append("hasta monitörünü incele (🖥 MONİTÖR)")
+                    if simulation_manager != null and float(simulation_manager.patient.total_hypnosis()) < 0.5:
+                        missing.append("anestezi idamesini sağla: sevofluranı aç (anestezi cihazı ekranı)")
+            return missing
 
 func _refresh_stage_text() -> void:
     if body_label == null or action_button == null:
@@ -1416,18 +1571,32 @@ func _refresh_stage_text() -> void:
     var data = stages[stage_index]
     var text: String = data.body
     var missing := _stage_missing()
-    if stage_index >= stages.size() - 1:
-        text += "\n▸ Son aşama: vakayı tamamlayınca özet açılır."
+    if _is_emergence_stage():
+        if extubation_done:
+            text += "\n▸ ✓ Uyandırma ve ekstübasyon/çıkarma tamamlandı — klinik vaka özetini açabilirsin."
+        elif guided_hints:
+            text += "\n▸ Uyandırma panelini açarak gazı kes, TOF kontrol et ve güvenle ekstübe et."
+    elif stage_index >= stages.size() - 1:
+        text += "\n▸ Son aşama: vakayı tamamlayınca klinik özet açılır."
     elif _is_block_stage() and not block_assessed:
-        text += "\n▸ Önce blok seviyesini değerlendir."
+        if guided_hints:
+            text += "\n▸ Önce blok değerlendirmesini yap."
     elif not missing.is_empty():
-        text += "\n▸ Gerekli: " + "; ".join(PackedStringArray(missing))
+        if guided_hints:
+            text += "\n▸ Gerekli: " + "; ".join(PackedStringArray(missing))
     else:
         text += "\n▸ Hazır: sonraki aşamaya geçebilirsin."
     body_label.text = text
-    var button_text: String = data.button if stage_index < stages.size() - 1 else "Vakayı tamamla"
-    if _is_block_stage() and block_assessed:
-        button_text = "Genel anesteziye geçmeye karar ver" if case_id == "case_001" else "Blok takibini tamamla"
+    var button_text: String = data.button if stage_index < stages.size() - 1 else "Vaka özetini aç"
+    if _is_emergence_stage():
+        button_text = "Vaka özetini aç" if extubation_done else str(data.button)
+    elif _is_block_stage() and block_assessed:
+        if case_id == "case_001":
+            button_text = "Genel anesteziye geçmeye karar ver"
+        elif case_id == "case_005":
+            button_text = "Blok takibini tamamla"
+        else:
+            button_text = "Blok takibini tamamla"
     action_button.text = button_text
     var blocked := not missing.is_empty() and not _is_block_stage() and stage_index < stages.size() - 1
     action_button.modulate = Color(1.0, 1.0, 1.0, 0.6) if blocked else Color(1.0, 1.0, 1.0, 1.0)
@@ -1458,9 +1627,23 @@ func _show_spinal_block_assessment() -> void:
     else:
         _add_modal_button(actions, "Kapat (daha sonra tekrar değerlendir)", _close_interaction)
 
+func _show_usg_block_assessment() -> void:
+    interaction_title.text = "FEMORAL SİNİR BLOĞU — DUYU DEĞERLENDİRMESİ"
+    var actions := _modal_actions_cleared()
+    var active := simulation_manager != null and bool(simulation_manager.patient.usg_block_active)
+    if not active and not usg_block_done:
+        interaction_description.text = "Henüz perinöral lokal anestezik uygulanmadı. Önce USG bloğunu tamamla."
+        _add_modal_button(actions, "Kapat", _close_interaction)
+        return
+    interaction_description.text = "Soğuk & dokunma testi (anterior uyluk ve diz ön yüzü):\n• Femoral sinir dermatomunda belirgin soğuk hissi kaybı var ✓\n• Kuadriseps motor gücü azaldı ✓\n• Hasta uyanık, konuşuyor; kulak çınlaması / metalik tat / nöbet bulgusu (LAST) YOK ✓"
+    _add_modal_button(actions, "Duyu kontrolünü kaydet", _on_block_assessment_saved)
+
 func _show_block_assessment() -> void:
     if case_id == "case_002":
         _show_spinal_block_assessment()
+        return
+    if case_id == "case_005":
+        _show_usg_block_assessment()
         return
     var data: Dictionary = CaseDataScript.get_case(GameSessionScript.current_case_id)
     var check: Dictionary = data.get("block_check", {})
@@ -1473,24 +1656,42 @@ func _show_block_assessment() -> void:
 func _on_block_assessment_saved() -> void:
     block_assessed = true
     _close_interaction()
-    selected_label.text = "Blok yetersiz. Şimdi genel anesteziye geçmeye karar verebilirsin." if case_id == "case_001" else "Blok hedef seviyede. Hemodinamiği izlemeye devam et."
+    if case_id == "case_001":
+        selected_label.text = "Blok yetersiz. Şimdi genel anesteziye geçmeye karar verebilirsin."
+    elif case_id == "case_005":
+        selected_label.text = "Femoral sinir bloğu başarılı! Monitörü kontrol edip vaka özetine geçebilirsin."
+    else:
+        selected_label.text = "Blok hedef seviyede. Hemodinamiği izlemeye devam et."
     _refresh_stage_text()
 
 func _show_case_summary() -> void:
-    interaction_title.text = "VAKA TAMAMLANDI"
-    if case_id == "case_002":
-        interaction_description.text = "Hasta dosyası okundu, spinal uygulama yapıldı, blok değerlendirildi ve monitör incelendi.\nSpinal uygulama puanı: %d / 100\nKurgusal eğitim senaryosudur; gerçek hasta bakımı için ölçüt değildir." % spinal_final_score
-    else:
-        interaction_description.text = "Hasta dosyası okundu, blok değerlendirildi, hava yolu güvene alındı, ventilasyon ve idame sağlandı.\nHava yolu puanı: %d / 100\nFarkındalık riski olayı: %d\nKurgusal eğitim senaryosudur; gerçek hasta bakımı için ölçüt değildir." % [airway_final_score, awareness_events]
-    var actions := _modal_actions_cleared()
-    _add_modal_button(actions, "Ana menüye dön", _go_to_main_menu)
-    _add_modal_button(actions, "Vakayı yeniden başlat", _restart_case)
+    if summary_overlay == null:
+        summary_overlay = CaseSummaryScript.new()
+        summary_overlay.name = "CaseSummaryOverlay"
+        summary_overlay.connect("main_menu_requested", _go_to_main_menu)
+        summary_overlay.connect("restart_requested", _restart_case)
+        hud.add_child(summary_overlay)
+    var info: Dictionary = CaseDataScript.get_case(case_id)
+    summary_overlay.call("open_summary", info, simulation_manager, {
+        "awareness_events": awareness_events,
+        "airway_score": airway_final_score,
+        "spinal_score": spinal_final_score,
+        "usg_score": usg_final_score,
+    })
 
 func _go_to_main_menu() -> void:
     get_tree().change_scene_to_file("res://MainMenu.tscn")
 
 func _restart_case() -> void:
     _close_interaction()
+    if summary_overlay != null:
+        summary_overlay.visible = false
+    if emergence_panel != null:
+        emergence_panel.visible = false
+    if monitor_overlay != null:
+        monitor_overlay.visible = false
+    _close_usg_training()
+    _close_spinal_training()
     stage_index = 0
     patient_file_opened = false
     block_assessed = false
@@ -1500,6 +1701,9 @@ func _restart_case() -> void:
     airway_final_score = 0
     spinal_done = false
     spinal_final_score = 0
+    usg_block_done = false
+    usg_final_score = 0
+    extubation_done = false
     awareness_events = 0
     awareness_reported = false
     preop_state["airway"] = {}
@@ -1523,6 +1727,9 @@ func _restart_case() -> void:
 func _advance_stage() -> void:
     if _is_block_stage() and not block_assessed:
         _show_block_assessment()
+        return
+    if _is_emergence_stage() and not extubation_done:
+        _open_emergence_panel()
         return
     if stage_index >= stages.size() - 1:
         _show_case_summary()
@@ -1598,6 +1805,7 @@ func _open_spinal_training() -> void:
     var lab: Control = SpinalLabScript.new()
     lab.set("sim_manager", simulation_manager)
     lab.set("prepared_syringes", prepared_syringes)
+    lab.set("guided_hints", guided_hints)
     lab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     lab.connect("completed", _on_spinal_lab_completed)
     lab.connect("back_requested", _close_spinal_training)
@@ -1613,11 +1821,89 @@ func _on_spinal_lab_completed(success: bool, score: int) -> void:
     AudioManagerScript.play_event("success")
     spinal_done = success
     spinal_final_score = score
-    selected_label.text = "Spinal uygulama tamamlandı (puan %d). Blok takibine geçebilirsin." % score
+    selected_label.text = "Spinal uygulama tamamlandı. Blok takibine geçebilirsin."
     _close_spinal_training()
     _refresh_stage_text()
     if equipment_screen != null:
         _refresh_patient_checklist()
+
+func _open_usg_training() -> void:
+    if case_id == "case_005" and not _procedure_unlocked():
+        selected_label.text = "USG blok kilitli: önce preoperatif değerlendirmeyi tamamla."
+        return
+    if usg_overlay != null and is_instance_valid(usg_overlay):
+        return
+    if equipment_screen != null and equipment_screen.visible:
+        _close_equipment_screen()
+    usg_overlay = Control.new()
+    usg_overlay.name = "USGBlockOverlay"
+    usg_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    usg_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    usg_overlay.z_index = 35
+    var lab: Control = UltrasoundBlockLabScript.new()
+    lab.set("sim_manager", simulation_manager)
+    lab.set("prepared_syringes", prepared_syringes)
+    lab.set("guided_hints", guided_hints)
+    lab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    lab.connect("completed", _on_usg_lab_completed)
+    lab.connect("back_requested", _close_usg_training)
+    usg_overlay.add_child(lab)
+    hud.add_child(usg_overlay)
+
+func _close_usg_training() -> void:
+    if usg_overlay != null and is_instance_valid(usg_overlay):
+        usg_overlay.queue_free()
+    usg_overlay = null
+
+func _on_usg_lab_completed(success: bool, score: int) -> void:
+    AudioManagerScript.play_event("success")
+    usg_block_done = success
+    usg_final_score = score
+    selected_label.text = "USG femoral sinir bloğu tamamlandı! Duyu ve monitör takibine geçebilirsin."
+    _close_usg_training()
+    _refresh_stage_text()
+
+func _open_emergence_panel() -> void:
+    if emergence_panel == null or not is_instance_valid(emergence_panel):
+        emergence_panel = EmergencePanelScript.new()
+        emergence_panel.name = "EmergencePanel"
+        emergence_panel.set("sim_manager", simulation_manager)
+        emergence_panel.connect("extubation_completed", _on_extubation_completed)
+        emergence_panel.connect("drug_station_requested", func(): _open_drug_station("prep"))
+        emergence_panel.connect("ventilator_requested", _open_ventilator_panel)
+        hud.add_child(emergence_panel)
+    emergence_panel.call("open_panel")
+
+func _on_extubation_completed() -> void:
+    extubation_done = true
+    if is_instance_valid(patient_tube_node):
+        patient_tube_node.queue_free()
+    patient_tube_node = null
+    selected_label.text = "✓ Hasta güvenle ekstübe edildi / LMA çıkarıldı. Klinik vaka özetini açabilirsin."
+    _refresh_stage_text()
+
+func _open_monitor_fullscreen() -> void:
+    AudioManagerScript.play_event("click")
+    monitor_inspected = true
+    _refresh_stage_text()
+    if monitor_overlay == null or not is_instance_valid(monitor_overlay):
+        monitor_overlay = MonitorFullscreenScript.new()
+        monitor_overlay.name = "MonitorFullscreenOverlay"
+        monitor_overlay.set("sim_manager", simulation_manager)
+        monitor_overlay.connect("drugs_requested", func(): _open_drug_station("admin"))
+        monitor_overlay.connect("vent_requested", _open_ventilator_panel)
+        hud.add_child(monitor_overlay)
+    monitor_overlay.call("open_monitor")
+
+func _toggle_guided_hints() -> void:
+    AudioManagerScript.play_event("click")
+    guided_hints = not guided_hints
+    if hints_toggle_btn != null:
+        hints_toggle_btn.text = "💡 İPUCU: AÇIK" if guided_hints else "💡 İPUCU: KAPALI"
+    var s: Dictionary = GameSettingsScript.load_settings()
+    s["guided_hints"] = guided_hints
+    GameSettingsScript.save_settings(s)
+    _refresh_stage_text()
 
 func _has_syringe_of_prepared(ids: Array) -> bool:
     for entry in prepared_syringes:
@@ -1701,16 +1987,30 @@ func _ensure_vent_panel() -> void:
 
 # The two big panels are built once, a moment after the scene starts, so opening them later is instant.
 func _prebuild_overlays() -> void:
+    if not is_inside_tree():
+        return
     await get_tree().process_frame
+    if not is_inside_tree():
+        return
     await get_tree().process_frame
+    if not is_inside_tree():
+        return
     var started := Time.get_ticks_msec()
     _ensure_drug_station()
     print("[Oyun] ilaç istasyonu hazır: %d ms" % (Time.get_ticks_msec() - started))
+    if not is_inside_tree():
+        return
     await get_tree().process_frame
+    if not is_inside_tree():
+        return
     started = Time.get_ticks_msec()
     _ensure_vent_panel()
     print("[Oyun] ventilatör paneli hazır: %d ms" % (Time.get_ticks_msec() - started))
+    if not is_inside_tree():
+        return
     await get_tree().process_frame
+    if not is_inside_tree():
+        return
     started = Time.get_ticks_msec()
     _ensure_preop_panel()
     print("[Oyun] ön değerlendirme paneli hazır: %d ms" % (Time.get_ticks_msec() - started))
@@ -1760,20 +2060,23 @@ func _open_case_file() -> void:
     lines.append("Hasta kontrol listesi: %d / 3" % patient_check_states.count(true))
     var preop_info: Dictionary = PreopPanelScript.completion(preop_state, case_id)
     lines.append("Ön değerlendirme: %d / %d  •  ekipman kontrolü: %d / %d" % [int(preop_info["airway_done"]), int(preop_info["airway_total"]), int(preop_info["equipment_done"]), int(preop_info["equipment_total"])])
-    lines.append("Blok değerlendirmesi: " + (("yapıldı, blok yetersiz" if case_id == "case_001" else "yapıldı, blok yeterli") if block_assessed else "henüz yapılmadı"))
     if case_id == "case_002":
         lines.append("Spinal uygulama: " + ("tamamlandı" if spinal_done else "henüz yapılmadı"))
+        lines.append("Blok değerlendirmesi: " + ("yapıldı, blok yeterli" if block_assessed else "henüz yapılmadı"))
+    elif case_id == "case_005":
+        lines.append("USG femoral sinir bloğu: " + ("tamamlandı" if usg_block_done else "henüz yapılmadı"))
+        lines.append("Duyu & LAST kontrolü: " + ("yapıldı" if block_assessed else "henüz yapılmadı"))
     else:
-        lines.append("Hava yolu: " + ("güvene alındı" if airway_path_correct else "henüz yönetilmedi"))
-    if block_assessed:
-        var data: Dictionary = CaseDataScript.get_case(GameSessionScript.current_case_id)
-        var check: Dictionary = data.get("block_check", {})
-        lines.append(str(check.get("level", "")) + "  •  " + str(check.get("target", "")))
-    file_overlay.call("open_case", GameSessionScript.current_case_id, str(stages[stage_index].title), lines)
+        if case_id == "case_001":
+            lines.append("Blok değerlendirmesi: " + ("yapıldı, blok yetersiz" if block_assessed else "henüz yapılmadı"))
+        var hw_lbl := "3D LMA" if case_id == "case_004" else "3D Entübasyon"
+        lines.append("Hava yolu (%s): %s" % [hw_lbl, "güvene alındı" if airway_path_correct else "henüz yönetilmedi"])
+        lines.append("Uyandırma & ekstübasyon: " + ("tamamlandı" if extubation_done else "henüz yapılmadı"))
+    file_overlay.call("open_case", case_id, str(stages[stage_index].title), lines)
     _refresh_stage_text()
 
 func _unhandled_input(event: InputEvent) -> void:
-    if (equipment_screen != null and equipment_screen.visible) or (file_overlay != null and file_overlay.visible) or (spinal_overlay != null and is_instance_valid(spinal_overlay)) or (drug_station != null and is_instance_valid(drug_station) and drug_station.visible) or (vent_panel != null and is_instance_valid(vent_panel) and vent_panel.visible) or (preop_panel != null and is_instance_valid(preop_panel) and preop_panel.visible):
+    if _any_overlay_open():
         return
     if event is InputEventScreenTouch:
         last_touch_msec = Time.get_ticks_msec()
@@ -1826,7 +2129,7 @@ func _apply_look(relative_motion: Vector2) -> void:
     camera.rotation.x = camera_pitch
 
 func _update_interaction_focus() -> void:
-    if camera == null or selected_label == null or (equipment_screen != null and equipment_screen.visible) or (interaction_panel and interaction_panel.visible) or (file_overlay != null and file_overlay.visible) or (spinal_overlay != null and is_instance_valid(spinal_overlay)) or (drug_station != null and is_instance_valid(drug_station) and drug_station.visible) or (vent_panel != null and is_instance_valid(vent_panel) and vent_panel.visible) or (preop_panel != null and is_instance_valid(preop_panel) and preop_panel.visible):
+    if camera == null or selected_label == null or _any_overlay_open() or (interaction_panel and interaction_panel.visible):
         return
     var center := get_viewport().get_visible_rect().size * 0.5
     var ray_from := camera.project_ray_origin(center)
@@ -1875,10 +2178,21 @@ func _open_interaction(object_name: String) -> void:
     if object_name == "Hasta dosyası":
         _open_case_file()
         return
-    if object_name == "Hasta monitörü" and ((case_id == "case_001" and stage_index == 4) or (case_id == "case_002" and stage_index == 2)) and not monitor_inspected:
-        monitor_inspected = true
-        _refresh_stage_text()
-    if object_name in ["Laringoskop", "Endotrakeal tüp", "Anestezi cihazı", "Hasta monitörü", "Hastanın başı", "Hasta", "Ameliyat masası"]:
+    if object_name == "Hasta monitörü":
+        _open_monitor_fullscreen()
+        return
+    if object_name == "USG Cihazı":
+        if case_id == "case_005":
+            _open_usg_training()
+        else:
+            var usg_actions := _modal_actions_cleared()
+            interaction_title.text = "PORTATİF USG CİHAZI (12 MHz LİNEER)"
+            interaction_description.text = "Rejyonal anestezi (periferik sinir bloğu) ve santral venöz kateterizasyon için taşınabilir ultrason cihazı.\nİstersen USG Femoral Sinir Bloğu eğitim ekranını şimdi de deneyimleyebilirsin."
+            _add_modal_button(usg_actions, "USG Femoral Blok Ekranını Aç", func():
+                _close_interaction()
+                _open_usg_training())
+        return
+    if object_name in ["Laringoskop", "Endotrakeal tüp", "Anestezi cihazı", "Hastanın başı", "Hasta", "Ameliyat masası"]:
         _open_equipment_screen(object_name)
         return
     if interaction_panel == null:
@@ -1890,6 +2204,23 @@ func _open_interaction(object_name: String) -> void:
         child.queue_free()
 
     match object_name:
+        "Serum askısı":
+            var tot := roundi(float(simulation_manager.patient.fluid_given_ml)) if simulation_manager != null else 0
+            interaction_description.text = "IV Kristaloid İnfüzyon (%0,9 NaCl / Ringer Laktat).\nBu vakada şu ana kadar verilen sıvı: %d mL." % tot
+            _add_modal_button(actions, "💧 +250 mL Kristaloid Bolusu Ver", func():
+                if simulation_manager != null:
+                    AudioManagerScript.play_event("inject")
+                    var r: Dictionary = simulation_manager.call("give_fluid_bolus", 250.0)
+                    selected_label.text = str(r.get("text", ""))
+                    _refresh_stage_text()
+                _close_interaction())
+            _add_modal_button(actions, "💧 +500 mL Kristaloid Bolusu Ver", func():
+                if simulation_manager != null:
+                    AudioManagerScript.play_event("inject")
+                    var r: Dictionary = simulation_manager.call("give_fluid_bolus", 500.0)
+                    selected_label.text = str(r.get("text", ""))
+                    _refresh_stage_text()
+                _close_interaction())
         "Malzeme arabası":
             interaction_description.text = "Malzeme arabasındaki temel eğitim ekipmanlarını seçebilirsin."
             _add_modal_button(actions, "Laringoskopu al", _take_inventory_item.bind("Laringoskop"))
@@ -2362,7 +2693,7 @@ func _build_induction_overlay() -> void:
     induction_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     induction_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
     induction_overlay.z_index = 220
-    equipment_screen.add_child(induction_overlay)
+    hud.add_child(induction_overlay)
 
     var bg := ColorRect.new()
     bg.color = Color("#061019")
@@ -2422,23 +2753,27 @@ func _refresh_induction_overlay() -> void:
         child.queue_free()
 
     if induction_stage == 3:
-        induction_status_label.text = "2D PIXEL-ART ENTÜBASYON OYUNU"
+        var is_lma := (case_id == "case_004")
+        induction_status_label.text = "3D LMA YERLEŞTİRME & STETOSKOP OSKÜLTASYONU" if is_lma else "3D LARİNGOSKOPİ, ENTÜBASYON & 3 NOKTA OSKÜLTASYON"
         var airway_lab = AirwayTrainingLabScript.new()
         airway_lab.name = "AirwayTrainingLab"
         airway_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         airway_lab.size_flags_vertical = Control.SIZE_EXPAND_FILL
         airway_lab.custom_minimum_size = Vector2(760, 440)
         airway_lab.sim_manager = simulation_manager
+        airway_lab.airway_mode = "lma" if is_lma else "intubation"
+        airway_lab.guided_hints = guided_hints
         airway_lab.connect("completed", Callable(self, "_on_airway_lab_completed"))
         airway_lab.connect("back_requested", Callable(self, "_on_airway_lab_back"))
         airway_lab.connect("drug_station_requested", Callable(self, "_open_drug_station_admin"))
         induction_body.add_child(airway_lab)
 
     else:
-        induction_status_label.text = "EĞİTİM SENARYOSU TAMAMLANDI"
+        induction_status_label.text = "HAVAYOLU YÖNETİMİ TAMAMLANDI"
         var result := Label.new()
-        var capno_feedback := "Sanal kapnografi: temsili düzenli dalga formu." if airway_path_correct else "Sanal kapnografi: uygun dalga formu oluşmadı; eğitim yolu doğru seçilmedi."
-        result.text = "2D ENTÜBASYON EĞİTİMİ TAMAMLANDI\nAnatomi mini oyun puanı: %d / 3\n\n%s\n\nBu sonuç yalnızca oyun içi geri bildirimdir." % [airway_score, capno_feedback]
+        var dev_label := "3D LMA yerleşimi" if case_id == "case_004" else "3D Endotrakeal entübasyon"
+        var capno_feedback := "3 nokta oskültasyon: bilateral eşit solunum sesi • Kapnografi: düzenli EtCO₂ dalgası ✓" if airway_path_correct else "Kapnografi dalgası doğrulanamadı."
+        result.text = "%s TAMAMLANDI\n\n%s\n\nŞimdi ameliyathaneye dönüp devreyi anestezi cihazına bağla ve ventilatörü başlat." % [dev_label, capno_feedback]
         result.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
         result.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
         result.add_theme_font_size_override("font_size", 18)

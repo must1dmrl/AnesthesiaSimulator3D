@@ -8,7 +8,8 @@ const DEFAULTS := {
     "quality": 1,             # 0 = low, 1 = high (3D anti-aliasing and live-screen resolution)
     "look_sensitivity": 1.0,  # touch / mouse look multiplier
     "debug_collisions": false, # developer: draw collision boxes and interaction areas
-    "alarm_sound": true       # monitor alarm tones
+    "alarm_sound": true,      # monitor alarm tones
+    "guided_hints": true      # show next-step clinical guidance hints (instructors can hide this)
 }
 
 

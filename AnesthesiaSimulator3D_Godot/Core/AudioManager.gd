@@ -254,3 +254,51 @@ func _build_effects() -> void:
         var t := float(i) / float(MIX_RATE)
         hum[i] = sin(TAU * 60.0 * t) * 0.30 + sin(TAU * 120.0 * t) * 0.15 + sin(TAU * 180.0 * t) * 0.06 + sin(TAU * 3.0 * t) * 0.10
     _effects["hum"] = _make_wav(hum, true)
+    # Stethoscope vesicular breath sound: clear soft inspiratory whoosh + brief gentle expiration.
+    var lung_count := int(1.35 * MIX_RATE)
+    var lung := PackedFloat32Array()
+    lung.resize(lung_count)
+    var lp := 0.0
+    var lp2 := 0.0
+    for i in range(lung_count):
+        var t := float(i) / float(MIX_RATE)
+        var raw := _rng.randf_range(-1.0, 1.0)
+        lp += (raw - lp) * 0.14
+        lp2 += (lp - lp2) * 0.22
+        var env := 0.0
+        if t < 0.72:
+            env = pow(sin(PI * t / 0.72), 1.4) * 1.35
+        elif t > 0.80 and t < 1.28:
+            env = pow(sin(PI * (t - 0.80) / 0.48), 1.6) * 0.55
+        lung[i] = clampf(lp2 * env * 2.2, -0.9, 0.9)
+    _effects["lung_normal"] = _make_wav(lung)
+    # Epigastric gurgle (esophageal intubation): low bubbly resonant bursts.
+    var gut_count := int(1.15 * MIX_RATE)
+    var gut := PackedFloat32Array()
+    gut.resize(gut_count)
+    var gs := 0.0
+    for i in range(gut_count):
+        var t := float(i) / float(MIX_RATE)
+        gs += (_rng.randf_range(-1.0, 1.0) - gs) * 0.05
+        var bubble := sin(TAU * (115.0 + 65.0 * sin(TAU * 7.5 * t)) * t) * 0.42
+        var bubble2 := sin(TAU * (190.0 + 95.0 * sin(TAU * 11.0 * t + 1.1)) * t) * 0.24
+        var env := pow(sin(PI * clampf(t / 1.15, 0.0, 1.0)), 1.2) * (0.55 + 0.45 * absf(sin(TAU * 4.5 * t)))
+        gut[i] = clampf((bubble + bubble2 + gs * 0.9) * env * 0.85, -0.9, 0.9)
+    _effects["lung_stomach"] = _make_wav(gut)
+    # Diminished / absent breath sound (faint muffled room tone).
+    _effects["lung_absent"] = _make_wav(_noise_burst(0.8, 0.07, 1.8, 0.05))
+    # Ultrasound pulsed arterial Doppler whoosh (double systolic beat).
+    var dop_count := int(1.0 * MIX_RATE)
+    var dop := PackedFloat32Array()
+    dop.resize(dop_count)
+    var ds := 0.0
+    for i in range(dop_count):
+        var t := float(i) / float(MIX_RATE)
+        ds += (_rng.randf_range(-1.0, 1.0) - ds) * 0.18
+        var p1 := exp(-pow((t - 0.18) / 0.09, 2.0))
+        var p2 := exp(-pow((t - 0.68) / 0.09, 2.0))
+        var env := (p1 + p2) * 0.95
+        var tone := sin(TAU * (310.0 + 140.0 * env) * t) * 0.28
+        dop[i] = clampf((ds * 1.6 + tone) * env, -0.85, 0.85)
+    _effects["usg_doppler"] = _make_wav(dop)
+

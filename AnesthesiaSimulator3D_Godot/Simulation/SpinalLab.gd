@@ -10,12 +10,14 @@ extends Control
 # the RIGHT, y grows towards the feet (caudal). Skin is at X_SKIN; depth d = X_SKIN - x.
 
 const AudioManagerScript = preload("res://Core/AudioManager.gd")
+const MODEL_LUMBAR_3D := "res://Assets/Models/Lumbar_Spine_3D.glb"
 
 signal completed(success: bool, score: int)
 signal back_requested
 
 # Assigned by Main.gd before the node enters the tree (optional).
 var sim_manager: Node = null
+var guided_hints: bool = true
 # Shared with Main.gd / the drug station: syringes prepared by the player.
 var prepared_syringes: Array = []
 var syringe_picker: OptionButton
@@ -27,6 +29,8 @@ var status_label: Label
 var feedback_label: Label
 var score_label: Label
 var gauge_label: Label
+var resistance_bar: ProgressBar
+var angle_slider: HSlider
 var progress_bar: ProgressBar
 var confirm_button: Button
 var aux_button: Button
@@ -35,6 +39,12 @@ var needle_box: VBoxContainer
 var drug_box: VBoxContainer
 var drug_buttons: Array[Button] = []
 var canvas: SpinalCanvas
+var spine_3d_panel: PanelContainer
+var spine_3d_vp: SubViewport
+var spine_3d_root: Node3D
+var spine_3d_needle: Node3D
+var spine_3d_cam: Camera3D
+var spine_3d_orbit := 0.0
 
 var task_index := 0
 var current_score := 100
@@ -570,10 +580,19 @@ func _ready() -> void:
     size_flags_horizontal = Control.SIZE_EXPAND_FILL
     size_flags_vertical = Control.SIZE_EXPAND_FILL
     _build_interface()
+    canvas.show_labels = guided_hints
+    _build_3d_spine()
     _set_task(0)
 
 
 func _process(delta: float) -> void:
+    if spine_3d_panel != null and spine_3d_panel.visible and spine_3d_cam != null:
+        spine_3d_orbit += delta * 0.22
+        var ang := deg_to_rad(32.0 + sin(spine_3d_orbit) * 14.0)
+        spine_3d_cam.position = Vector3(sin(ang) * 1.95, 0.12, cos(ang) * 1.95)
+        spine_3d_cam.look_at(Vector3(0.0, -0.08, 0.05), Vector3.UP)
+        _sync_3d_needle()
+
     status_timer -= delta
     if status_timer > 0.0:
         return
@@ -593,17 +612,24 @@ func _process(delta: float) -> void:
         var resistance := canvas.current_resistance()
         var feel := "yok"
         if resistance >= 0.9:
-            feel = "ÇOK SERT"
+            feel = "ÇOK SERT (Lig. Flavum)"
         elif resistance >= 0.5:
-            feel = "sert"
+            feel = "sert (Cilt / Dura)"
         elif resistance >= 0.3:
-            feel = "orta"
+            feel = "orta (Bağ dokusu)"
         elif resistance > 0.05:
-            feel = "yumuşak"
+            feel = "yumuşak (Yağ dokusu)"
         elif canvas.depth > 0.0:
-            feel = "boşluk hissi"
-        gauge_label.text = "DİRENÇ: %s   (%d%%)" % [feel, roundi(resistance * 100.0)]
-        status_label.text = "Mandren: %s" % ("takılı" if canvas.stylet_in else "ÇIKARILDI")
+            feel = "boşluk hissi (Epidural / BOS)"
+        gauge_label.text = "DERİNLİK: %.0f mm  •  AÇI: %.0f°\nDİRENÇ: %s (%d%%)" % [canvas.depth, canvas.angle_deg, feel, roundi(resistance * 100.0)]
+        if resistance_bar != null:
+            resistance_bar.value = resistance * 100.0
+            resistance_bar.modulate = Color("#ff6b6b") if resistance >= 0.85 else (Color("#ffd166") if resistance >= 0.45 else Color("#5bf0b5"))
+        if angle_slider != null and absf(angle_slider.value - canvas.angle_deg) > 0.5:
+            angle_slider.set_block_signals(true)
+            angle_slider.value = canvas.angle_deg
+            angle_slider.set_block_signals(false)
+        status_label.text = "Mandren: %s   •   BOS: %s" % ["takılı" if canvas.stylet_in else "ÇIKARILDI", "AKIYOR ✓" if canvas.csf_visible else "yok"]
 
 
 func _small_label(value: String, color: Color) -> Label:
@@ -657,12 +683,13 @@ func _build_interface() -> void:
     var header_row := HBoxContainer.new()
     header.add_child(header_row)
     var title := Label.new()
-    title.text = "SPİNAL ANESTEZİ  /  2D UYGULAMA EĞİTİMİ"
+    title.text = "SPİNAL ANESTEZİ  —  3D OMURGA & KATMAN SİMÜLASYONU"
     title.add_theme_font_size_override("font_size", 17)
     title.add_theme_color_override("font_color", Color("#eaf4f6"))
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header_row.add_child(title)
-    header_row.add_child(_button("MENÜYE DÖN", _on_back_pressed, 40.0))
+    header_row.add_child(_button("🦴 3D OMURGA AÇ/KAPA", _toggle_3d_spine, 38.0))
+    header_row.add_child(_button("MENÜYE DÖN", _on_back_pressed, 38.0))
 
     var main_row := HBoxContainer.new()
     main_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -671,20 +698,46 @@ func _build_interface() -> void:
     var view_panel := PanelContainer.new()
     view_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     view_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    view_panel.clip_contents = true
     view_panel.add_theme_stylebox_override("panel", _panel_style(Color("#091923"), 10))
     main_row.add_child(view_panel)
     canvas = SpinalCanvas.new()
+    canvas.clip_contents = true
     canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    canvas.custom_minimum_size = Vector2(480, 270)
+    canvas.custom_minimum_size = Vector2(440, 270)
     canvas.interspace_selected.connect(_on_interspace_selected)
     canvas.layer_entered.connect(_on_layer_entered)
     canvas.bone_contact.connect(_on_bone_contact)
     canvas.needle_notice.connect(_on_needle_notice)
     view_panel.add_child(canvas)
 
+    # Compact live 3D Lumbar Spine anatomy panel (Tuffier line, conus medullaris, lig. flavum, dural sac & live needle!)
+    spine_3d_panel = PanelContainer.new()
+    spine_3d_panel.custom_minimum_size = Vector2(240, 270)
+    spine_3d_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    spine_3d_panel.add_theme_stylebox_override("panel", _panel_style(Color("#07141d"), 10))
+    main_row.add_child(spine_3d_panel)
+    var vp3_col := VBoxContainer.new()
+    vp3_col.add_theme_constant_override("separation", 4)
+    spine_3d_panel.add_child(vp3_col)
+    vp3_col.add_child(_small_label("3D LOMBER OMURGA\n(L1–S1 • Konus • Tuffier)", Color("#6ee7b7")))
+    var vp3_cont := SubViewportContainer.new()
+    vp3_cont.stretch = true
+    vp3_cont.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    vp3_cont.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    vp3_col.add_child(vp3_cont)
+    spine_3d_vp = SubViewport.new()
+    spine_3d_vp.name = "Spinal3DViewport"
+    spine_3d_vp.size = Vector2i(320, 460)
+    spine_3d_vp.own_world_3d = true
+    spine_3d_vp.msaa_3d = Viewport.MSAA_2X
+    spine_3d_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    vp3_cont.add_child(spine_3d_vp)
+    vp3_col.add_child(_small_label("Sarı: Lig. flavum • Mavi: Dural kese\nYeşil hat: Tuffier (L4)", Color("#95b4c0")))
+
     var side := PanelContainer.new()
-    side.custom_minimum_size.x = 270
+    side.custom_minimum_size.x = 290
     side.size_flags_vertical = Control.SIZE_EXPAND_FILL
     side.add_theme_stylebox_override("panel", _panel_style(Color("#10242e"), 10))
     main_row.add_child(side)
@@ -708,6 +761,13 @@ func _build_interface() -> void:
     col.add_child(status_label)
     gauge_label = _small_label("", Color("#7eddb8"))
     col.add_child(gauge_label)
+    resistance_bar = ProgressBar.new()
+    resistance_bar.min_value = 0.0
+    resistance_bar.max_value = 100.0
+    resistance_bar.custom_minimum_size.y = 12
+    resistance_bar.show_percentage = false
+    resistance_bar.visible = false
+    col.add_child(resistance_bar)
     col.add_child(HSeparator.new())
 
     position_box = VBoxContainer.new()
@@ -723,7 +783,7 @@ func _build_interface() -> void:
     needle_box.add_child(hold_row)
     var advance := Button.new()
     advance.text = "İLERLET ▶"
-    advance.custom_minimum_size.y = 52
+    advance.custom_minimum_size.y = 48
     advance.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     advance.focus_mode = Control.FOCUS_NONE
     advance.button_down.connect(_set_advance.bind(1))
@@ -731,32 +791,41 @@ func _build_interface() -> void:
     hold_row.add_child(advance)
     var retract := Button.new()
     retract.text = "◀ GERİ ÇEK"
-    retract.custom_minimum_size.y = 52
+    retract.custom_minimum_size.y = 48
     retract.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     retract.focus_mode = Control.FOCUS_NONE
     retract.button_down.connect(_set_advance.bind(-1))
     retract.button_up.connect(_set_advance.bind(0))
     hold_row.add_child(retract)
-    var angle_row := HBoxContainer.new()
-    angle_row.add_theme_constant_override("separation", 5)
-    needle_box.add_child(angle_row)
-    var angle_down := _button("AÇI −", _on_angle_pressed.bind(-2.0), 38.0)
-    angle_down.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    angle_row.add_child(angle_down)
-    var angle_up := _button("AÇI +", _on_angle_pressed.bind(2.0), 38.0)
-    angle_up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    angle_row.add_child(angle_up)
+    var step_row := HBoxContainer.new()
+    step_row.add_theme_constant_override("separation", 5)
+    needle_box.add_child(step_row)
+    var step_fwd := _button("+3 mm Adım", _on_step_advance.bind(3.0), 34.0)
+    step_fwd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    step_row.add_child(step_fwd)
+    var step_back := _button("−3 mm Geri", _on_step_advance.bind(-3.0), 34.0)
+    step_back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    step_row.add_child(step_back)
+    needle_box.add_child(_small_label("Sefalad Açı (0°–35°):", Color("#9eb5c0")))
+    angle_slider = HSlider.new()
+    angle_slider.min_value = 0.0
+    angle_slider.max_value = 35.0
+    angle_slider.step = 1.0
+    angle_slider.value = 12.0
+    angle_slider.custom_minimum_size.y = 28
+    angle_slider.value_changed.connect(func(v): canvas.try_set_angle(v))
+    needle_box.add_child(angle_slider)
     var entry_row := HBoxContainer.new()
     entry_row.add_theme_constant_override("separation", 5)
     needle_box.add_child(entry_row)
-    var entry_up := _button("GİRİŞ ▲", _on_entry_pressed.bind(-2.0), 38.0)
+    var entry_up := _button("GİRİŞ ▲", _on_entry_pressed.bind(-2.0), 36.0)
     entry_up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     entry_row.add_child(entry_up)
-    var entry_down := _button("GİRİŞ ▼", _on_entry_pressed.bind(2.0), 38.0)
+    var entry_down := _button("GİRİŞ ▼", _on_entry_pressed.bind(2.0), 36.0)
     entry_down.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     entry_row.add_child(entry_down)
     needle_box.add_child(_button("MANDRENİ ÇIKAR / TAK (BOS KONTROLÜ)", _on_stylet_pressed, 44.0))
-    needle_box.add_child(_small_label("İpucu: cilde dokunup sürükleyerek giriş noktasını ayarla; iğne dokudayken eksen boyunca sürükle.", Color("#9eb5c0")))
+    needle_box.add_child(_small_label("İpucu: Lig. flavum sert direnç verir; hemen ardından dura 'pop' sesi ile BOS boşluğuna geçilir.", Color("#9eb5c0")))
 
     drug_box = VBoxContainer.new()
     drug_box.add_theme_constant_override("separation", 5)
@@ -805,6 +874,10 @@ func _set_task(index: int) -> void:
     needle_box.visible = task_index == 3
     drug_box.visible = task_index == 4
     gauge_label.visible = task_index == 3
+    if resistance_bar != null:
+        resistance_bar.visible = task_index == 3
+    if spine_3d_panel != null:
+        spine_3d_panel.visible = task_index != 2   # hide 3D spine during circular betadine painting for max paint canvas
     aux_button.visible = task_index in [2, 3]
     status_label.text = ""
     confirm_button.disabled = false
@@ -819,7 +892,7 @@ func _set_task(index: int) -> void:
             canvas.input_enabled = false
         1:
             task_title.text = "2  •  SEVİYE SEÇİMİ"
-            task_description.text = "İliak krestleri birleştiren hat (Tuffier) yaklaşık L4 hizasındadır. İki omur arasına dokunarak aralığı seç."
+            task_description.text = "İliak krestleri birleştiren hat (Tuffier) yaklaşık L4 hizasındadır. İki omur arasına dokunarak L3–L4 veya L4–L5 aralığını seç."
             confirm_button.text = "SEVİYEYİ ONAYLA"
             canvas.view_mode = "overview"
             canvas.input_enabled = true
@@ -833,7 +906,7 @@ func _set_task(index: int) -> void:
             confirm_button.disabled = true
         3:
             task_title.text = "4  •  SPİNAL İĞNE"
-            task_description.text = "İğneyi sefalad açıyla ilerlet: cilt → deri altı → bağlar → ligamentum flavum → epidural boşluk → dura → subaraknoid boşluk. Mandreni çıkarıp BOS'u gör."
+            task_description.text = "İğneyi sefalad açıyla ilerlet: cilt → deri altı → bağlar → ligamentum flavum → epidural boşluk → dura ('pop') → subaraknoid boşluk. Mandreni çıkarıp BOS'u gör."
             confirm_button.text = "İLAÇ UYGULAMASINA GEÇ"
             canvas.view_mode = "needle"
             canvas.input_enabled = true
@@ -852,6 +925,65 @@ func _set_task(index: int) -> void:
             task_title.text = "İŞLEM TAMAMLANDI"
             confirm_button.disabled = true
     _update_score()
+
+
+func _build_3d_spine() -> void:
+    if spine_3d_vp == null:
+        return
+    var world := Node3D.new()
+    world.name = "Lumbar3DWorld"
+    spine_3d_vp.add_child(world)
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color("#08161f")
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color("#a8c8d8")
+    env.ambient_light_energy = 0.42
+    var we := WorldEnvironment.new()
+    we.environment = env
+    world.add_child(we)
+    var key := DirectionalLight3D.new()
+    key.rotation_degrees = Vector3(-25.0, 35.0, 0.0)
+    key.light_energy = 0.90
+    world.add_child(key)
+    var fill := DirectionalLight3D.new()
+    fill.rotation_degrees = Vector3(15.0, -140.0, 0.0)
+    fill.light_energy = 0.65
+    fill.light_color = Color("#8ed6e8")
+    world.add_child(fill)
+    if ResourceLoader.exists(MODEL_LUMBAR_3D):
+        var res = load(MODEL_LUMBAR_3D)
+        if res is PackedScene:
+            spine_3d_root = (res as PackedScene).instantiate() as Node3D
+            world.add_child(spine_3d_root)
+            spine_3d_needle = spine_3d_root.find_child("Spinal_Needle_3D_Pivot", true, false) as Node3D
+    spine_3d_cam = Camera3D.new()
+    spine_3d_cam.fov = 44.0
+    spine_3d_cam.position = Vector3(1.1, 0.12, 1.6)
+    world.add_child(spine_3d_cam)
+    spine_3d_cam.look_at(Vector3(0.0, -0.08, 0.05), Vector3.UP)
+    _sync_3d_needle()
+
+
+func _sync_3d_needle() -> void:
+    if spine_3d_needle == null or canvas == null:
+        return
+    spine_3d_needle.visible = (task_index >= 3)
+    var level_y := -0.30 if canvas.selected_interspace == 8 else (-0.02 if canvas.selected_interspace == 7 else 0.28)
+    var depth_frac := clampf(canvas.depth / 65.0, 0.0, 1.05)
+    var z_pos := lerpf(0.62, 0.06, depth_frac)
+    spine_3d_needle.position = Vector3(0.0, level_y - 0.06 * (1.0 - depth_frac), z_pos)
+    spine_3d_needle.rotation = Vector3(deg_to_rad(canvas.angle_deg), 0.0, 0.0)
+
+
+func _toggle_3d_spine() -> void:
+    if spine_3d_panel != null:
+        spine_3d_panel.visible = not spine_3d_panel.visible
+
+
+func _on_step_advance(mm: float) -> void:
+    AudioManagerScript.play_event("click")
+    canvas.advance_by(mm)
 
 
 func _update_score() -> void:

@@ -258,9 +258,9 @@ func _apply() -> void:
     if loading or sim_manager == null:
         return
     var p := _patient()
-    if p != null and circuit_toggle.button_pressed and str(p.airway_device) != "tube":
+    if p != null and circuit_toggle.button_pressed and not bool(p.has_secured_airway()):
         circuit_toggle.set_pressed_no_signal(false)
-        warning_label.text = "Devre bağlanamıyor: hava yolu henüz güvene alınmadı (trakeal tüp yok)."
+        warning_label.text = "Devre bağlanamıyor: hava yolu henüz güvene alınmadı (trakeal tüp veya LMA yok)."
     sim_manager.call("set_vent", {
         "on": vent_toggle.button_pressed, "connected": circuit_toggle.button_pressed,
         "vt": vt_slider.value, "rr": rr_slider.value, "peep": peep_slider.value,
@@ -297,18 +297,21 @@ func _process(delta: float) -> void:
     screen.call("set_vent_params", params)
     screen.call("set_values", p.get_monitor_values(), str(p.vent_mode), float(p.oxygen_fraction))
     var mv := float(params["mv"])
-    readout_label.text = "Dakika ventilasyonu: %.1f L/dk     Ppeak %d / Pplato %d cmH₂O\nEtCO₂ %d mmHg     SpO₂ %d%%\nEt sevofluran: %.1f %%  (%.2f MAC)     Derinlik göstergesi: %d" % [
-        mv, roundi(float(params["ppeak"])), roundi(float(params["pplat"])),
-        roundi(float(p.etco2)), roundi(float(p.spo2)),
+    var dev_name := "LMA" if str(p.airway_device) == "lma" else ("ETT" if str(p.airway_device) == "tube" else "Yok")
+    readout_label.text = "Havayolu: %s   •   Dk Vent: %.1f L/dk   •   Ppeak %d / Pplato %d cmH₂O\nEtCO₂ %d mmHg   •   SpO₂ %d%%   •   TOF %d%%\nEt Sevo: %.1f %% (%.2f MAC)   •   BIS: %d" % [
+        dev_name, mv, roundi(float(params["ppeak"])), roundi(float(params["pplat"])),
+        roundi(float(p.etco2)), roundi(float(p.spo2)), roundi(float(params.get("tof", 1.0)) * 100.0),
         float(params["et_agent"]), float(params["mac"]), roundi(float(params["bis"]))]
     var warnings: Array = []
     var vt_per_kg := vt_slider.value / maxf(float(params["ibw"]), 1.0)
-    if str(p.airway_device) != "tube":
+    if not bool(p.has_secured_airway()):
         warnings.append("Hava yolu güvende değil: devre/ventilatör etkisiz.")
     elif not bool(params["connected"]):
         warnings.append("Devre hastaya bağlı değil.")
     elif not bool(params["on"]):
         warnings.append("Ventilatör kapalı: yalnızca elle ventilasyon (sınırlı süre).")
+    if str(p.airway_device) == "lma" and float(params["ppeak"]) > 20.0:
+        warnings.append("LMA ile tepe basınç >20 cmH₂O: kaçak riski, Vt'yi düşük tut.")
     if vt_per_kg > 8.5:
         warnings.append("Tidal hacim yüksek (>8 mL/kg): akciğer hasarı riski.")
     elif vt_per_kg < 5.0 and bool(params["on"]):

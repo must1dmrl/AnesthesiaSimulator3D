@@ -1,27 +1,23 @@
-# Anestezi Simülatörü 3D (Godot 4.4)
+# Anestezi Simülatörü 3D (Godot 4.4 — v3.0 Staj Sürümü)
 
-3D ameliyathane ortamında çalışan, mobil/tablet ve masaüstü uyumlu eğitim amaçlı anestezi simülasyonu.
+Tıp fakültesi anestezi stajında öğretim üyesi gözetiminde klinik akışı, 3D havayolu yönetimini, spinal anesteziyi ve USG eşliğinde periferik sinir bloğunu sanal ortamda deneyimlemek için geliştirilmiş etkileşimli 3D anestezi eğitim simülatörü.
 
-> **Uyarı:** Bu proje kurgusal eğitim verileriyle hazırlanmış etkileşimli bir öğrenme simülasyonudur; gerçek hasta bakımı veya klinik karar desteği için kullanılamaz.
+## Android APK İndir
+En son otomatik derlenen Android (`arm64-v8a`) kurulum dosyasını **Releases** sekmesinden doğrudan indirebilirsin:
+- **[Son Sürüm Android APK (Releases)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)**
 
-## Özellikler (v2.5)
-- **Gerçekçi PBR 3D Ameliyathane:** Anti-statik terrazzo/vinil zemin, yuvarlatılmış hijyenik süpürgelik, modüler antibakteriyel duvar panelleri, camlı otomatik sürgülü çelik kapı, gömme malzeme dolabı, çift ekranlı PACS & ortam telemetri konsolu, HEPA laminar hava akışı tavanı, gömme LED armatürler, eklemli tavan pendantı ve 5 tekerlekli mobil monitör standı.
-- **PBR Dokulu Medikal Ekipmanlar:** Fırçalanmış paslanmaz çelik, koyu hafızalı köpük ameliyat masası, saydam serum torbası ve aspiratör, parlayan ameliyat lambaları, anestezi iş istasyonu (hareketli körük + canlı ventilatör ekranı), canlı EKG/SpO₂/EtCO₂ monitörü, laringoskop, endotrakeal tüp, BVM Ambu, yüz maskesi, Y-devre, flakonlar, ampuller ve şırıngalar.
-- **Anatomik Hasta Modeli:** MakeHuman (CC0) tabanlı yetişkin erkek anatomisi, cerrahi bone, kıvrımlı mavi cerrahi örtü, nefes alan göğüs (`Thorax_BREATHING_PART`), 3'lü EKG elektrot/kabloları, NIBP manşonu, SpO₂ parmak probu ve önkol IV kanülü.
-- **İki Oynanabilir Vaka:**
-  - **Vaka 001:** Yetersiz spinal blok sonrası genel anesteziye geçiş, ilaç hazırlama/IV uygulama, 2D sagittal entübasyon laboratuvarı ve ventilatör/sevofluran idamesi.
-  - **Vaka 002:** Spinal anestezi uygulaması (pozisyon/fleksiyon, Tuffier hattı ile seviye seçimi, merkezden dışa batikon, doku direnç katmanları, BOS kontrolü, intratekal bupivakain ve hemodinami takibi).
-- **Ameliyat Öncesi Değerlendirme & Ekipman Kontrolü:** Çizimli hava yolu muayenesi (Mallampati, ağız açıklığı, tiromental mesafe, boyun ekstansiyonu, diş yapısı) ve arızalı ekipman tespiti.
-- **Prosedürel Ses Sistemi:** Harici ses dosyası olmadan SpO₂'ye göre perdesi değişen monitör bipi, alarmlar, ventilatör nefesi ve etkileşim sesleri.
+## v3.0 Öne Çıkan Özellikler
+- **5 Klasik Anestezi Staj Vakası:**
+  1. **Vaka 001:** Yetersiz spinal blok → Genel anesteziye geçiş (3D entübasyon + idame + uyandırma/ekstübasyon)
+  2. **Vaka 002:** Spinal anestezi uygulaması (3D lomber omurga + katman direnç hissi + IV sıvı/vazopresör + blok takibi)
+  3. **Vaka 003:** Standart elektif genel anestezi — Laparoskopik kolesistektomi (baştan sona 3D entübasyon, oskültasyon, sevofluran, NMB reversal ve ekstübasyon)
+  4. **Vaka 004:** Kısa girişimde 3D LMA (Laringeal Maske) — kas gevşeticisiz supraglottik havayolu yönetimi
+  5. **Vaka 005:** USG eşliğinde Femoral Sinir Bloğu (NAVEL anatomisi, canlı Renkli Doppler, ven kompresyonu, in-plane ekojenik iğne, negatif aspirasyon ve anekoik Donut yayılımı)
+- **Gerçek 3D Laringoskopi, Entübasyon ve 3D LMA:** Blender PBR anatomik larinks/epiglot/vokal kord modeli, dinamik LED laringoskop ışığı, Cormack-Lehane görüş derecelendirmesi, Laringoskop Bakışı + Yan Anatomik Kesit 3D kameraları.
+- **3 Nokta Stetoskop Oskültasyonu & Kapnografi:** Sağ akciğer, sol akciğer ve epigastriumda sentezlenmiş gerçekçi solunum / mide gurultusu sesleri ve canlı EtCO₂ dalga formu.
+- **Uyandırma & Güvenli Ekstübasyon:** Sevofluran kesme, `%100 O₂` yıkama, **Sugammadeks / Neostigmin + Atropin** ile TOF ≥ `%90` kontrolü ve ekstübasyon / LMA çıkarılması.
+- **IV Kristaloid Sıvı Yönetimi:** 3D serum askısından veya İlaç İstasyonu'ndan `+250 / +500 mL` bolus.
+- **Hoca-Öğrenci Konforu:** Üst çubuktan tek dokunuşla **Tam Ekran Canlı Monitör**, **İpucu Aç/Kapa**, ve vaka sonunda puan baskısı olmadan sohbet odaklı **Klinik Vaka Özeti**.
 
-## Android APK İndirme
-Bu repo her `main` güncellemesinde **GitHub Actions** üzerinden Godot 4.4 ile Android (`arm64-v8a`) APK dosyasını otomatik derler:
-- Reponun **Releases** sekmesindeki **Latest (`latest-android`)** sürümünden `AnesthesiaSimulator3D-v2.5-android-arm64.apk` dosyasını doğrudan telefonuna/tabletine indirip kurabilirsin.
-
-## Godot Editöründe Açma
-1. Godot `4.4+` aç.
-2. `AnesthesiaSimulator3D_Godot/project.godot` dosyasını içe aktar ve çalıştır.
-
-## Varlık Lisans Notu
-- Hasta temel insan anatomisi **MakeHuman** açık kaynak projesinin **CC0** (Kamu Malı) `base.obj` ve hedef morfları kullanılarak türetilmiştir.
-- Diğer 3D modeller ve PBR dokular bu proje için prosedürel olarak üretilmiştir.
+## Uyarı
+Bu proje eğitim ve staj tanıtım amaçlı bir simülasyondur; gerçek hasta bakımı veya klinik karar desteği için kullanılmaz.
