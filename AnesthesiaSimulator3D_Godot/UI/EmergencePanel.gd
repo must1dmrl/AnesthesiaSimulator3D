@@ -69,48 +69,60 @@ func _build() -> void:
 
     var header := HBoxContainer.new()
     col.add_child(header)
-    title_label = _label("UYANDIRMA VE GÜVENLİ EKSTÜBASYON", 21, Color("#5bf0b5"))
+    title_label = _label("UYANDIRMA VE GÜVENLİ EKSTÜBASYON", 20, Color("#5bf0b5"))
     title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title_label)
     var close_btn := Button.new()
     close_btn.text = "KAPAT ✕"
-    close_btn.custom_minimum_size = Vector2(120, 42)
+    close_btn.custom_minimum_size = Vector2(115, 40)
     close_btn.focus_mode = Control.FOCUS_NONE
     close_btn.pressed.connect(close)
     header.add_child(close_btn)
 
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    col.add_child(scroll)
+    var body := VBoxContainer.new()
+    body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    body.add_theme_constant_override("separation", 10)
+    scroll.add_child(body)
+
     vitals_label = _label("", 15, Color("#d8ecf2"))
-    col.add_child(vitals_label)
-    col.add_child(HSeparator.new())
+    body.add_child(vitals_label)
+    body.add_child(HSeparator.new())
 
     # Step 1: Turn off vaporizer & 100% O2 washout
     step1_label = _label("", 14, Color("#e8f2f5"))
-    col.add_child(step1_label)
+    body.add_child(step1_label)
     var row1 := HBoxContainer.new()
     row1.add_theme_constant_override("separation", 10)
-    col.add_child(row1)
+    body.add_child(row1)
     washout_btn = _button("1 • Sevofluranı Kapat (%0) + %100 O₂ & 6 L/dk Akış Aç", _on_washout, 44.0)
     washout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row1.add_child(washout_btn)
     var vent_btn := _button("Ventilatörü Aç", func(): ventilator_requested.emit(), 44.0)
-    vent_btn.custom_minimum_size.x = 150
+    vent_btn.custom_minimum_size.x = 145
     row1.add_child(vent_btn)
 
     # Step 2: Reversal / TOF check
     step2_label = _label("", 14, Color("#e8f2f5"))
-    col.add_child(step2_label)
+    body.add_child(step2_label)
     drug_btn = _button("2 • İlaç İstasyonunu Aç (Sugammadeks / Neostigmin + Atropin)", _on_open_drugs, 44.0)
-    col.add_child(drug_btn)
+    body.add_child(drug_btn)
 
     # Step 3: Extubate / Remove LMA
     step3_label = _label("", 14, Color("#e8f2f5"))
-    col.add_child(step3_label)
-    extubate_btn = _button("3 • Kafi İndir ve Ekstübe Et / LMA'yı Çıkar", _on_extubate, 52.0)
+    body.add_child(step3_label)
+    extubate_btn = _button("3 • Kafi İndir ve Ekstübe Et / LMA'yı Çıkar", _on_extubate, 50.0)
     extubate_btn.disabled = true
-    col.add_child(extubate_btn)
+    body.add_child(extubate_btn)
 
     feedback_label = _label("Cerrahi sona erdi. Gazı kapat, kas gevşemesinin döndüğünü (TOF ≥ %90) gör ve güvenle ekstübe et.", 13, Color("#ffd166"))
-    col.add_child(feedback_label)
+    body.add_child(feedback_label)
+    var pad := Control.new()
+    pad.custom_minimum_size = Vector2(0, 16)
+    body.add_child(pad)
 
 
 func open_panel() -> void:

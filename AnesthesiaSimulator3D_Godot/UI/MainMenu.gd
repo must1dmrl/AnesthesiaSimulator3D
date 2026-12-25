@@ -477,7 +477,7 @@ func _build_main_column() -> void:
     column.add_child(_label("ANESTEZİ EĞİTİM SİMÜLASYONU", 13, ACCENT, 4, true))
     var title := _label("ANESTEZİ SİMÜLATÖRÜ 3D", 34, TEXT_COLOR, 2, true)
     column.add_child(title)
-    column.add_child(_label("by Mustafa Demirel  •  v3.2 Staj Sürümü", 18, MUTED, 1, false, true))
+    column.add_child(_label("by Mustafa Demirel  •  v3.3 Staj Sürümü", 18, MUTED, 1, false, true))
     var accent_line := ColorRect.new()
     accent_line.color = ACCENT
     accent_line.custom_minimum_size = Vector2(88, 3)

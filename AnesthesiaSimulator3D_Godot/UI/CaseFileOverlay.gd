@@ -49,14 +49,14 @@ func _ready() -> void:
     title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title_label)
     var preop_button := Button.new()
-    preop_button.text = "ÖN DEĞERLENDİRME / EKİPMAN KONTROLÜ"
-    preop_button.custom_minimum_size = Vector2(380, 52)
+    preop_button.text = "ÖN DEĞERLENDİRME / EKİPMAN"
+    preop_button.custom_minimum_size = Vector2(260, 44)
     preop_button.focus_mode = Control.FOCUS_NONE
     preop_button.pressed.connect(_on_preop_pressed)
     header.add_child(preop_button)
     var close_button := Button.new()
     close_button.text = "KAPAT"
-    close_button.custom_minimum_size = Vector2(160, 52)
+    close_button.custom_minimum_size = Vector2(110, 44)
     close_button.focus_mode = Control.FOCUS_NONE
     close_button.pressed.connect(close)
     header.add_child(close_button)
@@ -96,18 +96,19 @@ func _section(title_text: String) -> VBoxContainer:
     return box
 
 
-func _kv_grid(rows: Array, key_width: float, value_width: float) -> GridContainer:
+func _kv_grid(rows: Array, key_width: float, _value_width: float) -> GridContainer:
     var grid := GridContainer.new()
     grid.columns = 2
-    grid.add_theme_constant_override("h_separation", 12)
-    grid.add_theme_constant_override("v_separation", 7)
+    grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    grid.add_theme_constant_override("h_separation", 10)
+    grid.add_theme_constant_override("v_separation", 6)
     for row in rows:
         var pair: Array = row
         var key := _label(str(pair[0]), 13, MUTED)
         key.custom_minimum_size = Vector2(key_width, 0)
         grid.add_child(key)
-        var value := _label(str(pair[1]), 15, TEXT_COLOR)
-        value.custom_minimum_size = Vector2(value_width, 0)
+        var value := _label(str(pair[1]), 14, TEXT_COLOR)
+        value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         grid.add_child(value)
     return grid
 
@@ -125,38 +126,45 @@ func open_case(case_id: String, stage_title: String, progress_lines: Array) -> v
     card_body.add_child(status)
 
     var columns := HBoxContainer.new()
-    columns.add_theme_constant_override("separation", 30)
+    columns.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    columns.add_theme_constant_override("separation", 18)
     card_body.add_child(columns)
     var left := VBoxContainer.new()
-    left.add_theme_constant_override("separation", 14)
+    left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    left.add_theme_constant_override("separation", 12)
     columns.add_child(left)
     var patient_section := _section("HASTA")
-    patient_section.add_child(_kv_grid(data["patient"], 120, 220))
+    patient_section.add_child(_kv_grid(data["patient"], 96, 0))
     left.add_child(patient_section)
     var labs_section := _section("LABORATUVAR")
-    labs_section.add_child(_kv_grid(data["labs"], 120, 220))
+    labs_section.add_child(_kv_grid(data["labs"], 96, 0))
     left.add_child(labs_section)
 
     var middle := VBoxContainer.new()
-    middle.add_theme_constant_override("separation", 14)
+    middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    middle.add_theme_constant_override("separation", 12)
     columns.add_child(middle)
     var operation_section := _section("OPERASYON VE ANESTEZİ PLANI")
-    operation_section.add_child(_kv_grid(data["operation"], 125, 230))
+    operation_section.add_child(_kv_grid(data["operation"], 100, 0))
     middle.add_child(operation_section)
     var airway_section := _section("HAVA YOLU DEĞERLENDİRMESİ")
-    airway_section.add_child(_kv_grid(data["airway"], 125, 230))
+    airway_section.add_child(_kv_grid(data["airway"], 100, 0))
     middle.add_child(airway_section)
 
     var right := VBoxContainer.new()
-    right.add_theme_constant_override("separation", 14)
+    right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right.add_theme_constant_override("separation", 12)
     columns.add_child(right)
     var goals_section := _section("ÖĞRENME HEDEFLERİ")
     for goal in data["goals"]:
         var goal_label := _label("•  " + str(goal), 14, TEXT_COLOR)
-        goal_label.custom_minimum_size = Vector2(260, 0)
+        goal_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         goals_section.add_child(goal_label)
     right.add_child(goals_section)
     card_body.add_child(_label("Kurgusal eğitim verisidir; gerçek hasta bakımı için klinik karar desteği değildir.", 12, Color("#6f8791")))
+    var pad := Control.new()
+    pad.custom_minimum_size = Vector2(0, 18)
+    card_body.add_child(pad)
     visible = true
 
 

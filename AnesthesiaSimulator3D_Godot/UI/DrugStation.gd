@@ -251,61 +251,76 @@ func _build_prep() -> Control:
     scroll.add_child(vial_list)
     _rebuild_vials()
 
-    # Syringe builder.
+    # Syringe builder (scrollable on tall mobile UI scales so bottom make button is always reachable!).
     var middle := _panel(Color(0.05, 0.1, 0.13, 0.95))
     middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(middle)
+    var mid_scroll := ScrollContainer.new()
+    mid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    middle.add_child(mid_scroll)
     var middle_box := VBoxContainer.new()
-    middle_box.add_theme_constant_override("separation", 8)
-    middle.add_child(middle_box)
+    middle_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    middle_box.add_theme_constant_override("separation", 6)
+    mid_scroll.add_child(middle_box)
     middle_box.add_child(_label("ŞIRINGA HAZIRLAMA", 13, ACCENT))
-    drug_card = _label("Soldan bir ilaç seç.", 15, TEXT_COLOR)
-    middle_box.add_child(_boxed(drug_card, Vector2(420, 112)))
+    drug_card = _label("Soldan bir ilaç seç.", 14, TEXT_COLOR)
+    var dc_box := _boxed(drug_card, Vector2(0, 88))
+    dc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    middle_box.add_child(dc_box)
     size_row = HBoxContainer.new()
     size_row.add_theme_constant_override("separation", 6)
     middle_box.add_child(size_row)
     for size_ml in DrugDataScript.SYRINGE_SIZES:
-        var sb := _button("%d mL" % int(size_ml), _select_size.bind(float(size_ml)), 44.0)
+        var sb := _button("%d mL" % int(size_ml), _select_size.bind(float(size_ml)), 40.0)
         sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         size_row.add_child(sb)
     var builder := HBoxContainer.new()
     builder.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    builder.add_theme_constant_override("separation", 14)
+    builder.add_theme_constant_override("separation", 10)
     middle_box.add_child(builder)
     syringe_view = SyringeView.new()
-    syringe_view.custom_minimum_size = Vector2(150, 330)
+    syringe_view.custom_minimum_size = Vector2(115, 220)
     builder.add_child(syringe_view)
     var controls := VBoxContainer.new()
     controls.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    controls.add_theme_constant_override("separation", 8)
+    controls.add_theme_constant_override("separation", 6)
     builder.add_child(controls)
     controls.add_child(_label("Çekilecek hacim (mL)", 13, MUTED))
     volume_slider = HSlider.new()
     volume_slider.min_value = 0.0
     volume_slider.max_value = 5.0
     volume_slider.step = 0.1
-    volume_slider.custom_minimum_size = Vector2(260, 44)
+    volume_slider.custom_minimum_size = Vector2(180, 40)
+    volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     volume_slider.value_changed.connect(_on_volume_changed)
     controls.add_child(volume_slider)
     var step_row := HBoxContainer.new()
     step_row.add_theme_constant_override("separation", 6)
     controls.add_child(step_row)
-    var minus := _button("- 0,5", _nudge_volume.bind(-0.5), 42.0)
+    var minus := _button("- 0,5", _nudge_volume.bind(-0.5), 38.0)
     minus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     step_row.add_child(minus)
-    var plus := _button("+ 0,5", _nudge_volume.bind(0.5), 42.0)
+    var plus := _button("+ 0,5", _nudge_volume.bind(0.5), 38.0)
     plus.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     step_row.add_child(plus)
-    calc_label = _label("", 15, TEXT_COLOR)
-    controls.add_child(_boxed(calc_label, Vector2(300, 44)))
-    rating_label = _label("", 14, Color("#f4c95d"))
-    controls.add_child(_boxed(rating_label, Vector2(300, 24)))
-    make_button = _button("ŞIRINGAYI ETİKETLE VE HAZIRLA", _make_syringe, 56.0)
+    calc_label = _label("", 14, TEXT_COLOR)
+    var cc_box := _boxed(calc_label, Vector2(0, 40))
+    cc_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    controls.add_child(cc_box)
+    rating_label = _label("", 13, Color("#f4c95d"))
+    var rr_box := _boxed(rating_label, Vector2(0, 22))
+    rr_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    controls.add_child(rr_box)
+    make_button = _button("ŞIRINGAYI ETİKETLE VE HAZIRLA", _make_syringe, 48.0)
     controls.add_child(make_button)
+    var prep_pad := Control.new()
+    prep_pad.custom_minimum_size = Vector2(0, 14)
+    middle_box.add_child(prep_pad)
 
     # Prepared syringes.
     var right := _panel(Color(0.05, 0.1, 0.13, 0.95))
-    right.custom_minimum_size.x = 310
+    right.custom_minimum_size.x = 240
     row.add_child(right)
     var right_box := VBoxContainer.new()
     right_box.add_theme_constant_override("separation", 6)
@@ -324,9 +339,9 @@ func _build_prep() -> Control:
 
 func _build_admin() -> Control:
     var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 12)
+    row.add_theme_constant_override("separation", 10)
     var left := _panel(Color(0.05, 0.1, 0.13, 0.95))
-    left.custom_minimum_size.x = 420
+    left.custom_minimum_size.x = 310
     row.add_child(left)
     var left_box := VBoxContainer.new()
     left_box.add_theme_constant_override("separation", 6)
@@ -344,27 +359,35 @@ func _build_admin() -> Control:
     var right := _panel(Color(0.05, 0.1, 0.13, 0.95))
     right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(right)
+    var r_scroll := ScrollContainer.new()
+    r_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    r_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    right.add_child(r_scroll)
     var right_box := VBoxContainer.new()
-    right_box.add_theme_constant_override("separation", 10)
-    right.add_child(right_box)
+    right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right_box.add_theme_constant_override("separation", 8)
+    r_scroll.add_child(right_box)
     right_box.add_child(_label("UYGULAMA", 13, ACCENT))
-    admin_detail = _label("Soldan bir şırınga seç.", 15, TEXT_COLOR)
-    right_box.add_child(_boxed(admin_detail, Vector2(420, 110)))
+    admin_detail = _label("Soldan bir şırınga seç.", 14, TEXT_COLOR)
+    var ad_box := _boxed(admin_detail, Vector2(0, 86))
+    ad_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right_box.add_child(ad_box)
     right_box.add_child(_label("Uygulanacak hacim (mL) — gerekirse parça parça ver", 13, MUTED))
     admin_slider = HSlider.new()
     admin_slider.min_value = 0.0
     admin_slider.max_value = 1.0
     admin_slider.step = 0.1
-    admin_slider.custom_minimum_size = Vector2(300, 44)
+    admin_slider.custom_minimum_size = Vector2(200, 40)
+    admin_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     admin_slider.value_changed.connect(_on_admin_volume_changed)
     right_box.add_child(admin_slider)
     admin_check = CheckButton.new()
     admin_check.text = "Etiketi okudum: ilaç, konsantrasyon ve doz doğru"
     admin_check.focus_mode = Control.FOCUS_NONE
-    admin_check.custom_minimum_size.y = 48
+    admin_check.custom_minimum_size.y = 42
     admin_check.toggled.connect(_on_admin_check)
     right_box.add_child(admin_check)
-    admin_button = _button("DAMAR YOLUNDAN UYGULA (IV)", _give_selected, 54.0)
+    admin_button = _button("DAMAR YOLUNDAN UYGULA (IV)", _give_selected, 48.0)
     admin_button.disabled = true
     right_box.add_child(admin_button)
     var fluid_sep := HSeparator.new()
@@ -373,12 +396,15 @@ func _build_admin() -> Control:
     var fluid_row := HBoxContainer.new()
     fluid_row.add_theme_constant_override("separation", 10)
     right_box.add_child(fluid_row)
-    var b250 := _button("💧 +250 mL Bolus", _give_fluid_bolus.bind(250.0), 46.0)
+    var b250 := _button("💧 +250 mL Bolus", _give_fluid_bolus.bind(250.0), 44.0)
     b250.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     fluid_row.add_child(b250)
-    var b500 := _button("💧 +500 mL Bolus", _give_fluid_bolus.bind(500.0), 46.0)
+    var b500 := _button("💧 +500 mL Bolus", _give_fluid_bolus.bind(500.0), 44.0)
     b500.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     fluid_row.add_child(b500)
+    var admin_pad := Control.new()
+    admin_pad.custom_minimum_size = Vector2(0, 16)
+    right_box.add_child(admin_pad)
     return row
 
 

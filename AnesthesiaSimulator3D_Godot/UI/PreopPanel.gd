@@ -257,6 +257,9 @@ func _panel(color: Color) -> PanelContainer:
     return panel
 
 
+var equipment_scroll: ScrollContainer
+var step_scroll: ScrollContainer
+
 func _build() -> void:
     var scrim := ColorRect.new()
     scrim.color = Color(0.0, 0.0, 0.0, 0.8)
@@ -269,29 +272,31 @@ func _build() -> void:
     card.anchor_top = 0.03
     card.anchor_bottom = 0.97
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
+    column.add_theme_constant_override("separation", 8)
     card.add_child(column)
 
     var header := HBoxContainer.new()
     header.add_theme_constant_override("separation", 8)
     column.add_child(header)
-    var title := _label("ÖN DEĞERLENDİRME VE EKİPMAN KONTROLÜ", 22, TEXT_COLOR)
+    var title := _label("ÖN DEĞERLENDİRME & EKİPMAN", 20, TEXT_COLOR)
     title.autowrap_mode = TextServer.AUTOWRAP_OFF
+    title.clip_text = true
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title)
-    tab_airway = _button("HAVA YOLU DEĞERLENDİRMESİ", _show_airway, 46.0)
-    tab_airway.custom_minimum_size.x = 290
+    tab_airway = _button("HAVA YOLU", _show_airway, 42.0)
+    tab_airway.custom_minimum_size.x = 155
     header.add_child(tab_airway)
-    tab_equipment = _button("EKİPMAN KONTROLÜ", _show_equipment, 46.0)
-    tab_equipment.custom_minimum_size.x = 230
+    tab_equipment = _button("EKİPMAN KONTROLÜ", _show_equipment, 42.0)
+    tab_equipment.custom_minimum_size.x = 195
     header.add_child(tab_equipment)
-    var close_button := _button("KAPAT", close, 46.0)
-    close_button.custom_minimum_size.x = 130
+    var close_button := _button("KAPAT", close, 42.0)
+    close_button.custom_minimum_size.x = 105
     header.add_child(close_button)
 
     summary_label = _label("", 13, AMBER)
-    summary_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-    column.add_child(_boxed(summary_label, Vector2(1100, 22)))
+    summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_child(summary_label)
 
     airway_view = _build_airway()
     airway_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -304,9 +309,9 @@ func _build() -> void:
 
 func _build_airway() -> Control:
     var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 12)
+    row.add_theme_constant_override("separation", 10)
     var left := _panel(Color(0.05, 0.1, 0.13, 0.95))
-    left.custom_minimum_size.x = 300
+    left.custom_minimum_size.x = 240
     row.add_child(left)
     var left_box := VBoxContainer.new()
     left_box.add_theme_constant_override("separation", 6)
@@ -314,26 +319,43 @@ func _build_airway() -> Control:
     var heading := _label("BULGULAR", 13, ACCENT)
     heading.autowrap_mode = TextServer.AUTOWRAP_OFF
     left_box.add_child(heading)
+    step_scroll = ScrollContainer.new()
+    step_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    step_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    left_box.add_child(step_scroll)
     step_list = VBoxContainer.new()
+    step_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     step_list.add_theme_constant_override("separation", 6)
-    left_box.add_child(step_list)
+    step_scroll.add_child(step_list)
 
     var right := _panel(Color(0.05, 0.1, 0.13, 0.95))
     right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(right)
+    var r_scroll := ScrollContainer.new()
+    r_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    r_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    right.add_child(r_scroll)
     var right_box := VBoxContainer.new()
+    right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     right_box.add_theme_constant_override("separation", 8)
-    right.add_child(right_box)
+    r_scroll.add_child(right_box)
     canvas = ExamCanvas.new()
-    canvas.custom_minimum_size = Vector2(560, 250)
+    canvas.custom_minimum_size = Vector2(0, 190)
+    canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     right_box.add_child(canvas)
     prompt_label = _label("", 15, TEXT_COLOR)
-    right_box.add_child(_boxed(prompt_label, Vector2(560, 50)))
+    prompt_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right_box.add_child(prompt_label)
     options_box = VBoxContainer.new()
+    options_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     options_box.add_theme_constant_override("separation", 6)
     right_box.add_child(options_box)
     result_label = _label("", 14, AMBER)
-    right_box.add_child(_boxed(result_label, Vector2(560, 64)))
+    result_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right_box.add_child(result_label)
+    var pad := Control.new()
+    pad.custom_minimum_size = Vector2(0, 18)
+    right_box.add_child(pad)
     return row
 
 
@@ -343,11 +365,16 @@ func _build_equipment() -> Control:
     box.add_theme_constant_override("separation", 8)
     panel.add_child(box)
     var heading := _label("EKİPMANI SIRAYLA KONTROL ET (arıza varsa düzelt)", 13, ACCENT)
-    heading.autowrap_mode = TextServer.AUTOWRAP_OFF
+    heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     box.add_child(heading)
+    equipment_scroll = ScrollContainer.new()
+    equipment_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    equipment_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    box.add_child(equipment_scroll)
     equipment_list = VBoxContainer.new()
+    equipment_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     equipment_list.add_theme_constant_override("separation", 8)
-    box.add_child(equipment_list)
+    equipment_scroll.add_child(equipment_list)
     return panel
 
 
@@ -408,16 +435,22 @@ func _refresh_summary() -> void:
 
 # ---------------------------------------------------------------- airway assessment
 func _rebuild_steps() -> void:
+    var saved_y := step_scroll.scroll_vertical if step_scroll != null else 0
     for child in step_list.get_children():
         child.queue_free()
     for i in range(airway_steps.size()):
         var step: Dictionary = airway_steps[i]
         var done := (state["airway"] as Dictionary).has(str(step["id"]))
-        var b := _button("%s%s" % ["[tamam]  " if done else "", str(step["title"])], _show_step.bind(i), 52.0)
+        var b := _button("%s%s" % ["✓ " if done else "", str(step["title"])], _show_step.bind(i), 48.0)
         b.alignment = HORIZONTAL_ALIGNMENT_LEFT
         if done:
             b.add_theme_color_override("font_color", GOOD)
         step_list.add_child(b)
+    var pad := Control.new()
+    pad.custom_minimum_size = Vector2(0, 14)
+    step_list.add_child(pad)
+    if step_scroll != null:
+        step_scroll.set_deferred("scroll_vertical", saved_y)
 
 
 func _show_step(index: int) -> void:
@@ -435,7 +468,7 @@ func _show_step(index: int) -> void:
         child.queue_free()
     var options: Array = step["options"]
     for i in range(options.size()):
-        var b := _button(str(options[i]), _on_option.bind(i), 50.0)
+        var b := _button(str(options[i]), _on_option.bind(i), 46.0)
         b.disabled = done
         options_box.add_child(b)
 
@@ -468,6 +501,7 @@ func _on_option(option_index: int) -> void:
 
 # ---------------------------------------------------------------- equipment check
 func _rebuild_equipment() -> void:
+    var saved_y := equipment_scroll.scroll_vertical if equipment_scroll != null else 0
     for child in equipment_list.get_children():
         child.queue_free()
     var equipment_state: Dictionary = state["equipment"]
@@ -476,10 +510,12 @@ func _rebuild_equipment() -> void:
         var item_id := str(entry["id"])
         var item_state := str(equipment_state.get(item_id, "todo"))
         var row := HBoxContainer.new()
+        row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         row.add_theme_constant_override("separation", 10)
-        var name_label := _label(str(entry["title"]), 15, TEXT_COLOR)
-        name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-        row.add_child(_boxed(name_label, Vector2(330, 44)))
+        var name_label := _label(str(entry["title"]), 14, TEXT_COLOR)
+        name_label.custom_minimum_size.x = 220
+        name_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+        row.add_child(name_label)
         var status_text := "kontrol edilmedi"
         var status_color := MUTED
         var button_text := "KONTROL ET"
@@ -488,7 +524,7 @@ func _rebuild_equipment() -> void:
             "ok":
                 status_text = str(entry["ok_text"])
                 status_color = GOOD
-                button_text = "TAMAM"
+                button_text = "✓ TAMAM"
                 enabled = false
             "fault":
                 status_text = str(entry["fault_text"])
@@ -497,19 +533,21 @@ func _rebuild_equipment() -> void:
             "fixed":
                 status_text = str(entry["fix_text"])
                 status_color = GOOD
-                button_text = "TAMAM"
+                button_text = "✓ TAMAM"
                 enabled = false
-        var status_label := _label(status_text, 14, status_color)
-        status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-        status_label.clip_text = true
-        var status_box := _boxed(status_label, Vector2(560, 44))
-        status_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        row.add_child(status_box)
+        var status_label := _label(status_text, 13, status_color)
+        status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        row.add_child(status_label)
         var action := _button(button_text, _on_equipment_pressed.bind(item_id), 44.0)
-        action.custom_minimum_size.x = 200
+        action.custom_minimum_size.x = 175
         action.disabled = not enabled
         row.add_child(action)
         equipment_list.add_child(row)
+    var pad := Control.new()
+    pad.custom_minimum_size = Vector2(0, 22)
+    equipment_list.add_child(pad)
+    if equipment_scroll != null:
+        equipment_scroll.set_deferred("scroll_vertical", saved_y)
 
 
 func _on_equipment_pressed(item_id: String) -> void:

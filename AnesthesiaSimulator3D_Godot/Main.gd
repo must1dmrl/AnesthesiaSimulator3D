@@ -194,7 +194,7 @@ const MODEL_SYRINGE := MODEL_DIR + "Syringe_10mL_Scalable_opt.glb"
 const MODEL_IV_CANNULA := MODEL_DIR + "IV_Cannula_Extension_3Way_opt.glb"
 const MODEL_USG_CART := MODEL_DIR + "USG_Cart_opt.glb"
 const MODEL_ANESTHESIOLOGIST_STOOL := MODEL_DIR + "Anesthesiologist_Stool_opt.glb"
-var third_person_stool := true
+var third_person_stool := false
 var camera_rig: Node3D
 var anesth_stool_model: Node3D
 var anesth_head_node: Node3D
@@ -1517,11 +1517,29 @@ func _build_camera() -> void:
     _apply_camera_view_mode()
     _build_touch_controls()
 
+func _set_upper_body_visible(vis: bool) -> void:
+    if is_instance_valid(anesth_head_node):
+        anesth_head_node.visible = vis
+    if not is_instance_valid(anesth_stool_model):
+        return
+    var upper_names := [
+        "Scrub_Tunic", "Scrub_VNeck", "Scrub_Shoulder_L", "Scrub_Shoulder_R",
+        "Scrub_Sleeve_L", "Scrub_Sleeve_R", "Scrub_Pocket",
+        "Doctor_ID_Badge", "Doctor_ID_Stripe",
+        "Stethoscope_Tube", "Stethoscope_Bell",
+        "Forearm_Hand_L", "Forearm_Hand_R",
+    ]
+    for uname in upper_names:
+        var n := anesth_stool_model.find_child(uname, true, false) as Node3D
+        if n != null:
+            n.visible = vis
+
 func _apply_camera_view_mode() -> void:
     if camera == null or camera_rig == null:
         return
     var spring_arm := camera_rig.get_node_or_null("CameraSpringArm") as SpringArm3D
     if third_person_stool:
+        camera_rig.position = Vector3(0.0, 1.38, 0.0)
         if spring_arm != null:
             spring_arm.position = Vector3(0.38, 0.34, 0.0)
             spring_arm.rotation = Vector3(deg_to_rad(-11.0), 0.0, 0.0)
@@ -1530,21 +1548,24 @@ func _apply_camera_view_mode() -> void:
         camera.rotation = Vector3.ZERO
         camera.fov = 72.0
         interaction_range = 4.9
-        if is_instance_valid(anesth_head_node):
-            anesth_head_node.visible = true
+        _set_upper_body_visible(true)
         if is_instance_valid(held_item_root):
             held_item_root.position = Vector3(0.32, -0.22, -0.68)
     else:
+        # Elevated 1st-person view (1.56 m) with clean sightline over OR table & zero upper-body clipping/wobble!
+        camera_rig.position = Vector3(0.0, 1.56, 0.0)
         if spring_arm != null:
             spring_arm.position = Vector3.ZERO
             spring_arm.rotation = Vector3.ZERO
             spring_arm.spring_length = 0.0
-        camera.position = Vector3(0.0, 0.05, -0.18)
+        camera.position = Vector3(0.0, 0.02, -0.10)
         camera.rotation = Vector3.ZERO
-        camera.fov = 78.0
-        interaction_range = 2.9
-        if is_instance_valid(anesth_head_node):
-            anesth_head_node.visible = false
+        camera.fov = 74.0
+        interaction_range = 3.2
+        _set_upper_body_visible(false)
+        if is_instance_valid(anesth_stool_model):
+            anesth_stool_model.position.y = 0.0
+            anesth_stool_model.rotation = Vector3.ZERO
         if is_instance_valid(held_item_root):
             held_item_root.position = Vector3(0.34, -0.25, -0.72)
     camera_pitch = clampf(camera_pitch, deg_to_rad(-28.0 if third_person_stool else -78.0), deg_to_rad(42.0 if third_person_stool else 78.0))
@@ -1672,13 +1693,18 @@ func _process_movement(delta: float) -> void:
     if audio != null and audio.has_method("set_stool_speed"):
         audio.call("set_stool_speed", speed_norm)
     if is_instance_valid(anesth_stool_model):
-        stool_roll_phase += horiz_speed * delta * 4.2
-        anesth_stool_model.position.y = sin(stool_roll_phase) * 0.008 * speed_norm
-        var local_vel := player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
-        var target_pitch_tilt := clampf(local_vel.z * 0.025, -0.06, 0.06)
-        var target_roll_tilt := clampf(-local_vel.x * 0.035, -0.08, 0.08)
-        anesth_stool_model.rotation.x = lerpf(anesth_stool_model.rotation.x, target_pitch_tilt, clampf(delta * 8.0, 0.0, 1.0))
-        anesth_stool_model.rotation.z = lerpf(anesth_stool_model.rotation.z, target_roll_tilt, clampf(delta * 8.0, 0.0, 1.0))
+        if third_person_stool:
+            stool_roll_phase += horiz_speed * delta * 4.2
+            anesth_stool_model.position.y = sin(stool_roll_phase) * 0.008 * speed_norm
+            var local_vel := player.global_transform.basis.inverse() * Vector3(player.velocity.x, 0.0, player.velocity.z)
+            var target_pitch_tilt := clampf(local_vel.z * 0.025, -0.06, 0.06)
+            var target_roll_tilt := clampf(-local_vel.x * 0.035, -0.08, 0.08)
+            anesth_stool_model.rotation.x = lerpf(anesth_stool_model.rotation.x, target_pitch_tilt, clampf(delta * 8.0, 0.0, 1.0))
+            anesth_stool_model.rotation.z = lerpf(anesth_stool_model.rotation.z, target_roll_tilt, clampf(delta * 8.0, 0.0, 1.0))
+        else:
+            anesth_stool_model.position.y = 0.0
+            anesth_stool_model.rotation.x = 0.0
+            anesth_stool_model.rotation.z = 0.0
     if is_instance_valid(stool_wheels_node) and horiz_speed > 0.05:
         stool_wheels_node.rotation.y += horiz_speed * delta * 1.15
 
@@ -1803,18 +1829,19 @@ func _build_hud() -> void:
 
     var action_panel = PanelContainer.new()
     # Keep the lower-left corner free for the virtual movement joystick.
-    action_panel.anchor_left = 0.34
+    action_panel.anchor_left = 0.28
     action_panel.anchor_right = 0.98
     action_panel.anchor_top = 0.82
     action_panel.anchor_bottom = 0.98
+    action_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
     hud.add_child(action_panel)
     var action_style = StyleBoxFlat.new()
     action_style.bg_color = Color(0.025,0.055,0.075,0.93)
     action_style.set_corner_radius_all(14)
-    action_style.content_margin_left = 16
-    action_style.content_margin_right = 16
-    action_style.content_margin_top = 10
-    action_style.content_margin_bottom = 10
+    action_style.content_margin_left = 14
+    action_style.content_margin_right = 14
+    action_style.content_margin_top = 8
+    action_style.content_margin_bottom = 8
     action_panel.add_theme_stylebox_override("panel", action_style)
     var action_col = VBoxContainer.new()
     action_col.add_theme_constant_override("separation", 5)
@@ -1822,11 +1849,12 @@ func _build_hud() -> void:
     body_label = Label.new()
     body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     body_label.add_theme_color_override("font_color", Color("#c3d2da"))
-    body_label.add_theme_font_size_override("font_size", 14)
+    body_label.add_theme_font_size_override("font_size", 13)
     action_col.add_child(body_label)
     action_button = Button.new()
-    action_button.custom_minimum_size.y = 42
-    action_button.add_theme_font_size_override("font_size", 16)
+    action_button.custom_minimum_size.y = 38
+    action_button.add_theme_font_size_override("font_size", 15)
+    action_button.focus_mode = Control.FOCUS_NONE
     action_button.pressed.connect(_advance_stage)
     action_col.add_child(action_button)
     var note = Label.new()
@@ -1837,10 +1865,10 @@ func _build_hud() -> void:
 
     interaction_panel = PanelContainer.new()
     interaction_panel.name = "InteractionPanel"
-    interaction_panel.anchor_left = 0.22
-    interaction_panel.anchor_top = 0.22
-    interaction_panel.anchor_right = 0.78
-    interaction_panel.anchor_bottom = 0.78
+    interaction_panel.anchor_left = 0.16
+    interaction_panel.anchor_top = 0.12
+    interaction_panel.anchor_right = 0.84
+    interaction_panel.anchor_bottom = 0.88
     interaction_panel.visible = false
     interaction_panel.z_index = 20
     var modal_style := StyleBoxFlat.new()
@@ -1850,24 +1878,25 @@ func _build_hud() -> void:
     modal_style.border_color = Color("#4f8990")
     modal_style.content_margin_left = 20
     modal_style.content_margin_right = 20
-    modal_style.content_margin_top = 18
-    modal_style.content_margin_bottom = 18
+    modal_style.content_margin_top = 16
+    modal_style.content_margin_bottom = 16
     interaction_panel.add_theme_stylebox_override("panel", modal_style)
     hud.add_child(interaction_panel)
 
     var modal_col := VBoxContainer.new()
-    modal_col.add_theme_constant_override("separation", 12)
+    modal_col.add_theme_constant_override("separation", 10)
     interaction_panel.add_child(modal_col)
 
     var modal_header := HBoxContainer.new()
     modal_col.add_child(modal_header)
     interaction_title = Label.new()
-    interaction_title.add_theme_font_size_override("font_size", 22)
+    interaction_title.add_theme_font_size_override("font_size", 21)
     interaction_title.add_theme_color_override("font_color", Color("#e8f4f5"))
     interaction_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     modal_header.add_child(interaction_title)
     var close_button := Button.new()
     close_button.text = "Kapat  X"
+    close_button.focus_mode = Control.FOCUS_NONE
     close_button.pressed.connect(_close_interaction)
     modal_header.add_child(close_button)
 
@@ -1879,10 +1908,15 @@ func _build_hud() -> void:
 
     var divider := HSeparator.new()
     modal_col.add_child(divider)
+    var modal_scroll := ScrollContainer.new()
+    modal_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    modal_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    modal_col.add_child(modal_scroll)
     var modal_actions := VBoxContainer.new()
     modal_actions.name = "ModalActions"
+    modal_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     modal_actions.add_theme_constant_override("separation", 8)
-    modal_col.add_child(modal_actions)
+    modal_scroll.add_child(modal_actions)
 
 func _make_vital(parent: HBoxContainer, value: String) -> Label:
     var label = Label.new()
@@ -2484,13 +2518,15 @@ func _ensure_preop_panel() -> void:
     hud.add_child(preop_panel)
 
 func _open_preop_panel() -> void:
+    if file_overlay != null and file_overlay.visible:
+        file_overlay.visible = false
     _ensure_preop_panel()
     preop_panel.call("open_panel", case_id)
     _bring_overlay_to_front(preop_panel)
 
 func _on_preop_progress() -> void:
     _refresh_stage_text()
-    if file_overlay != null and file_overlay.visible:
+    if file_overlay != null and file_overlay.visible and (preop_panel == null or not preop_panel.visible):
         _open_case_file()
 
 func _preop_complete() -> bool:
@@ -2861,7 +2897,7 @@ func _build_equipment_screen() -> void:
     preview_frame.anchor_left = 0.035
     preview_frame.anchor_top = 0.17
     preview_frame.anchor_right = 0.965
-    preview_frame.anchor_bottom = 0.57
+    preview_frame.anchor_bottom = 0.48
     equipment_screen.add_child(preview_frame)
     var preview_style := StyleBoxFlat.new()
     preview_style.bg_color = Color("#0c1b24")
@@ -2887,22 +2923,28 @@ func _build_equipment_screen() -> void:
 
     var footer := PanelContainer.new()
     footer.anchor_left = 0.035
-    footer.anchor_top = 0.60
+    footer.anchor_top = 0.50
     footer.anchor_right = 0.965
-    footer.anchor_bottom = 0.985
+    footer.anchor_bottom = 0.98
     equipment_screen.add_child(footer)
     var footer_style := StyleBoxFlat.new()
     footer_style.bg_color = Color("#10232d")
     footer_style.set_corner_radius_all(16)
-    footer_style.content_margin_left = 20
-    footer_style.content_margin_right = 20
-    footer_style.content_margin_top = 14
-    footer_style.content_margin_bottom = 14
+    footer_style.content_margin_left = 18
+    footer_style.content_margin_right = 18
+    footer_style.content_margin_top = 12
+    footer_style.content_margin_bottom = 12
     footer.add_theme_stylebox_override("panel", footer_style)
 
+    var footer_scroll := ScrollContainer.new()
+    footer_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    footer_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    footer.add_child(footer_scroll)
+
     var footer_col := VBoxContainer.new()
-    footer_col.add_theme_constant_override("separation", 10)
-    footer.add_child(footer_col)
+    footer_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    footer_col.add_theme_constant_override("separation", 8)
+    footer_scroll.add_child(footer_col)
 
     equipment_screen_description = Label.new()
     equipment_screen_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

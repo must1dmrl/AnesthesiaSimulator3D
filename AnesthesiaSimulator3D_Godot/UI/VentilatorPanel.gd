@@ -91,23 +91,23 @@ func _panel(color: Color) -> PanelContainer:
 
 func _slider_row(parent: Control, caption: String, min_v: float, max_v: float, step_v: float, value: float) -> Array:
     var row := HBoxContainer.new()
-    row.add_theme_constant_override("separation", 10)
+    row.add_theme_constant_override("separation", 8)
     parent.add_child(row)
-    var name_label := _label(caption, 14, TEXT_COLOR)
-    name_label.custom_minimum_size.x = 150
+    var name_label := _label(caption, 13, TEXT_COLOR)
+    name_label.custom_minimum_size.x = 128
     row.add_child(name_label)
     var slider := HSlider.new()
     slider.min_value = min_v
     slider.max_value = max_v
     slider.step = step_v
     slider.value = value
-    slider.custom_minimum_size = Vector2(240, 40)
+    slider.custom_minimum_size = Vector2(140, 36)
     slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     slider.value_changed.connect(_on_slider_changed)
     row.add_child(slider)
-    var value_label := _label("", 14, ACCENT)
+    var value_label := _label("", 13, ACCENT)
     value_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-    row.add_child(_boxed(value_label, Vector2(170, 26)))
+    row.add_child(_boxed(value_label, Vector2(130, 24)))
     return [slider, value_label]
 
 
@@ -123,46 +123,57 @@ func _build() -> void:
     card.anchor_top = 0.03
     card.anchor_bottom = 0.97
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
+    column.add_theme_constant_override("separation", 8)
     card.add_child(column)
 
     var header := HBoxContainer.new()
     column.add_child(header)
-    var title := _label("ANESTEZİ CİHAZI  —  VENTİLATÖR VE İDAME", 22, TEXT_COLOR)
+    var title := _label("ANESTEZİ CİHAZI  —  VENTİLATÖR VE İDAME", 20, TEXT_COLOR)
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title)
     var close_button := Button.new()
     close_button.text = "KAPAT"
-    close_button.custom_minimum_size = Vector2(150, 46)
+    close_button.custom_minimum_size = Vector2(120, 42)
     close_button.focus_mode = Control.FOCUS_NONE
     close_button.pressed.connect(close)
     header.add_child(close_button)
 
     var body := HBoxContainer.new()
     body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    body.add_theme_constant_override("separation", 14)
+    body.add_theme_constant_override("separation", 12)
     column.add_child(body)
 
-    # Left: live ventilator screen and read-outs.
+    # Left: live ventilator screen and read-outs (scrollable on compact phones).
     var left := _panel(Color(0.05, 0.1, 0.13, 0.95))
-    left.custom_minimum_size.x = 540
+    left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    left.size_flags_stretch_ratio = 0.95
     body.add_child(left)
+    var left_scroll := ScrollContainer.new()
+    left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    left.add_child(left_scroll)
     var left_box := VBoxContainer.new()
+    left_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     left_box.add_theme_constant_override("separation", 8)
-    left.add_child(left_box)
+    left_scroll.add_child(left_box)
     screen = MonitorScreenScript.new()
     screen.set("mode", "vent")
-    screen.custom_minimum_size = Vector2(500, 254)
-    screen.size = Vector2(500, 254)
+    screen.custom_minimum_size = Vector2(360, 210)
+    screen.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     left_box.add_child(screen)
-    readout_label = _label("", 14, TEXT_COLOR)
-    left_box.add_child(_boxed(readout_label, Vector2(500, 84)))
-    warning_label = _label("", 14, WARN)
-    left_box.add_child(_boxed(warning_label, Vector2(500, 110)))
+    readout_label = _label("", 13, TEXT_COLOR)
+    readout_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    left_box.add_child(readout_label)
+    warning_label = _label("", 13, WARN)
+    warning_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    left_box.add_child(warning_label)
+    var left_pad := Control.new()
+    left_pad.custom_minimum_size = Vector2(0, 14)
+    left_box.add_child(left_pad)
 
     # Right: controls.
     var right := _panel(Color(0.05, 0.1, 0.13, 0.95))
     right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    right.size_flags_stretch_ratio = 1.15
     body.add_child(right)
     var scroll := ScrollContainer.new()
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -176,13 +187,13 @@ func _build() -> void:
     circuit_toggle = CheckButton.new()
     circuit_toggle.text = "Solunum devresi hastanın tüpüne bağlı"
     circuit_toggle.focus_mode = Control.FOCUS_NONE
-    circuit_toggle.custom_minimum_size.y = 46
+    circuit_toggle.custom_minimum_size.y = 42
     circuit_toggle.toggled.connect(_on_toggle_changed)
     right_box.add_child(circuit_toggle)
     vent_toggle = CheckButton.new()
     vent_toggle.text = "Ventilatör AÇIK (hacim kontrollü)"
     vent_toggle.focus_mode = Control.FOCUS_NONE
-    vent_toggle.custom_minimum_size.y = 46
+    vent_toggle.custom_minimum_size.y = 42
     vent_toggle.toggled.connect(_on_toggle_changed)
     right_box.add_child(vent_toggle)
 
@@ -208,6 +219,9 @@ func _build() -> void:
     vap_label = vap_parts[1]
     hint_label = _label("Sevofluran MAC ≈ %2,0. Hedef: ~0,7–1,3 MAC ve derinlik göstergesi 40–60. Yüksek taze gaz akışı ajanı daha çabuk yükseltir ve çıkarır. Ajan, devre bağlı ve ventilatör açıkken hastaya ulaşır.", 12, MUTED)
     right_box.add_child(hint_label)
+    var right_pad := Control.new()
+    right_pad.custom_minimum_size = Vector2(0, 18)
+    right_box.add_child(right_pad)
     add_child(card)
 
 
