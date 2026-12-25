@@ -6,15 +6,16 @@
 
 [![Sürüm](https://img.shields.io/badge/S%C3%BCr%C3%BCm-v3.3-10b981?style=for-the-badge)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)
 [![Godot](https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godot-engine&logoColor=white)](https://godotengine.org/)
+[![Tarayıcıda Oyna](https://img.shields.io/badge/Taray%C4%B1c%C4%B1da%20Oyna-WebGL2-0d9488?style=for-the-badge)](https://must1dmrl.github.io/AnesthesiaSimulator3D/)
 [![Android APK](https://img.shields.io/badge/Android-arm64--v8a%20APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)
 [![Windows EXE](https://img.shields.io/badge/Windows-64--bit%20EXE-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe)
 [![macOS Universal](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-111827?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip)
 
+[Tarayıcıda Oyna (İndirmeden)](https://must1dmrl.github.io/AnesthesiaSimulator3D/) •
 [Android APK İndir](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
 [Windows EXE İndir](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) •
 [macOS App İndir](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) •
-[60s Tanıtım Videosu](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4) •
-[Ekran Görüntüleri](#ekran-görüntüleri) •
+[60s Tanıtım Videosu (YouTube)](https://youtu.be/fxAGcAnRYdI) •
 [Değişiklik Geçmişi](#değişiklik-geçmişi-changelog)
 
 <br/>
@@ -39,10 +40,11 @@
 
 ## İndirme ve Kurulum (İndirecek Kişinin Bilmesi Gerekenler)
 
-Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrimdışı** çalışır.
+Masaüstü ve mobil sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrimdışı** çalışır. Hiçbir dosya indirmeden doğrudan denemek isteyenler için tarayıcı sürümü de mevcuttur.
 
-| Platform | Direkt İndirme (v3.3) | Kurulum |
+| Platform | Direkt Erişim / İndirme (v3.3) | Açıklama |
 | :--- | :--- | :--- |
+| **Web (Tarayıcı)** | [**Tarayıcıda Hemen Oyna**](https://must1dmrl.github.io/AnesthesiaSimulator3D/) | Hiçbir dosya indirmeden doğrudan tarayıcıda denemek isteyenler için |
 | **Android (Telefon / Tablet)** | [**AnesthesiaSimulator3D-v3.3-android-arm64.apk**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) (~42 MB) | İndirip dokunarak kur (`arm64-v8a`, Android 8.0+) |
 | **Windows PC (64-bit)** | [**AnesthesiaSimulator3D-v3.3-windows-x64.exe**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) (~110 MB) | Kurulum gerekmez — doğrudan çift tıklayıp çalıştır |
 | **macOS (Apple Silicon M1–M4 + Intel)** | [**AnesthesiaSimulator3D-v3.3-macos-universal.zip**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) (~72 MB) | ZIP'i aç, `Anestezi Simülatörü 3D.app` dosyasını çalıştır |
@@ -70,7 +72,7 @@ Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrim
 3. Tam ekran için **`Cmd + F`** (veya pencere yeşil düğmesi) kullanabilirsin.
 
 ### İndirmeden Önce Bilmen Gerekenler
-- **İnternet / Üyelik:** Gerekmez — tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz.
+- **İnternet / Üyelik:** İndirilebilir sürümler tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz.
 - **Telefon Yazı ve Menü Boyutu:** Küçük veya büyük ekranlara göre oyun içindeki **`MENÜ > Arayüz Boyutu (%90 / %100 / %115 / %128)`** ayarından tek dokunuşla büyütüp küçültebilirsin.
 - **İlk Defa Açanlar İçin:** İlk açılışta kısa **Hoş Geldin Rehberi** açılır; üst çubuktaki **`GÖREVLER`** düğmesi o vakada sıradaki adımları canlı olarak gösterir.
 - **Kaynak Koddan Geliştirmek İçin:** İstersen [Godot Engine 4.4](https://godotengine.org/download/) ile `AnesthesiaSimulator3D_Godot/project.godot` dosyasını açıp düzenleyebilirsin.
@@ -79,9 +81,15 @@ Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrim
 
 ## 60 Saniyelik Tanıtım Videosu
 
-Simülatörün gerçek 3D modelleriyle hazırlanmış 60 saniyelik tanıtım videosunu doğrudan izleyebilir veya indirebilirsin:
+Simülatörün gerçek 3D sahneleriyle hazırlanmış 60 saniyelik tanıtım videosunu doğrudan YouTube'da izleyebilirsin:
 
-- **[Anestezi Simülatörü 3D — 60s Tanıtım Videosu (MP4, 720p)](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4)**
+<div align="center">
+  <a href="https://youtu.be/fxAGcAnRYdI" target="_blank">
+    <img src="docs/screenshots/video_thumbnail.jpg" alt="Anestezi Simülatörü 3D — 60s Tanıtım Videosu (YouTube)" width="78%" />
+  </a>
+  <br/>
+  <sub><a href="https://youtu.be/fxAGcAnRYdI">YouTube'da İzle: https://youtu.be/fxAGcAnRYdI</a></sub>
+</div>
 
 ---
 
