@@ -373,25 +373,69 @@ function updateUsgTexture(t, actU) {
     ctx.restore();
   }
 
+  // Subtle live B-mode scanline sweep
+  const scanX = ((t * 260) % 640);
+  const scanGrad = ctx.createLinearGradient(scanX - 38, 0, scanX + 38, 0);
+  scanGrad.addColorStop(0, 'rgba(56, 189, 248, 0.0)');
+  scanGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.14)');
+  scanGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+  ctx.fillStyle = scanGrad;
+  ctx.fillRect(scanX - 38, 44, 76, 336);
+
   // Crisp anatomical labels
-  ctx.font = 'bold 15px DejaVu Sans, sans-serif';
-  ctx.fillStyle = '#fde047'; ctx.fillText('FEMORAL SİNİR (N)', nx - 64, ny + 48);
-  ctx.fillStyle = '#fca5a5'; ctx.fillText('ARTER (A)', ax - 36, ay + 60);
-  ctx.fillStyle = '#7dd3fc'; ctx.fillText('VEN (V)', vx - 28, vy + 54);
+  ctx.font = 'bold 14px DejaVu Sans, sans-serif';
+  ctx.fillStyle = '#fde047'; ctx.fillText('FEMORAL SİNİR (N)', nx - 64, ny + 46);
+  ctx.fillStyle = '#fca5a5'; ctx.fillText('ARTER (A)', ax - 36, ay + 58);
+  ctx.fillStyle = '#7dd3fc'; ctx.fillText('VEN (V)', vx - 28, vy + 52);
   if (spread > 0.25) {
     ctx.fillStyle = '#2dd4bf';
-    ctx.font = 'bold 17px DejaVu Sans, sans-serif';
-    ctx.fillText('✓ ANEKOİK DONUT YAYILIMI (20 mL)', 140, 424);
+    ctx.font = 'bold 15px DejaVu Sans, sans-serif';
+    ctx.fillText('ANEKOİK DONUT YAYILIMI (20 mL)', 140, 368);
   }
 
   // Depth scale right edge
   ctx.fillStyle = 'rgba(148, 163, 184, 0.8)';
   ctx.font = '12px DejaVu Sans, sans-serif';
-  for (let cm = 1; cm <= 5; cm++) {
+  for (let cm = 1; cm <= 4; cm++) {
     const dy = 54 + cm * 74;
     ctx.fillRect(622, dy, 12, 2);
     ctx.fillText(`${cm}cm`, 586, dy + 4);
   }
+
+  // Live scrolling triphasic PW-Doppler spectral waveform strip along bottom
+  ctx.fillStyle = 'rgba(2, 10, 18, 0.94)';
+  ctx.fillRect(0, 382, 640, 78);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 382); ctx.lineTo(640, 382);
+  ctx.stroke();
+  ctx.fillStyle = '#fb923c';
+  ctx.font = 'bold 12px DejaVu Sans, sans-serif';
+  ctx.fillText('PW DOPPLER • FEMORAL ARTER (TRİFAZİK) • HR 74', 14, 398);
+
+  const baseLine = 442;
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+  ctx.beginPath();
+  ctx.moveTo(10, baseLine); ctx.lineTo(630, baseLine);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#fb923c';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  for (let x = 10; x <= 630; x += 3) {
+    const phase = ((x / 175.0) - t * 1.18) % 1.0;
+    const p = phase < 0 ? phase + 1.0 : phase;
+    let v = 0;
+    if (p < 0.14) v = Math.sin((p / 0.14) * Math.PI) * 34.0;          // sharp systolic peak
+    else if (p < 0.24) v = -Math.sin(((p - 0.14) / 0.10) * Math.PI) * 11.0; // early diastolic reversal
+    else if (p < 0.42) v = Math.sin(((p - 0.24) / 0.18) * Math.PI) * 9.0;   // late forward diastolic
+    const y = baseLine - v;
+    if (x === 10) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
   usgTex.needsUpdate = true;
 }
 
@@ -808,10 +852,10 @@ window.setTrailerTime = function setTrailerTime(t) {
     beamMat.opacity = 0.085 * powerOn;
     orBeam.position.set(0.0, 2.75, 0.0);
 
-    // Doctor waits calmly on stool at head of table
+    // Doctor positioned unobtrusively near head of operating table
     if (refs.doctorOR) {
-      refs.doctorOR.position.set(-2.05, 0.0, 2.65);
-      refs.doctorOR.rotation.set(0, -0.45, 0);
+      refs.doctorOR.position.set(-2.35, 0.0, 1.95);
+      refs.doctorOR.rotation.set(0, -0.65, 0);
     }
 
     const u = ct / 6.5;
@@ -821,7 +865,7 @@ window.setTrailerTime = function setTrailerTime(t) {
     camera.lookAt(0.0, 1.15, -0.15);
   }
   // =====================================================================
-  // ACT 2 (6.5s – 14.5s): HERO ENTRANCE — ROLLING STOOL GLIDE ACROSS OR!
+  // ACT 2 (6.5s – 14.5s): ANESTHESIA WORKSTATION, DRUG TROLLEY & PREOP!
   // =====================================================================
   else if (ct < 14.5) {
     orGroup.visible = true;
@@ -829,42 +873,37 @@ window.setTrailerTime = function setTrailerTime(t) {
     updateMonitorTexture(ct);
     const u = (ct - 6.5) / 8.0;
     scene.background.setHex(0x071520);
-    scene.fog.density = 0.022;
-    hemiLight.intensity = 0.95;
-    keyLight.intensity = 1.45;
+    scene.fog.density = 0.020;
+    hemiLight.intensity = 1.0;
+    keyLight.intensity = 1.5;
     rimLight.intensity = 1.15;
     spotOR.intensity = 18.0;
-    spotAccent.intensity = 5.0;
-    spotAccent.position.set(-0.6, 1.8, 3.2);
+    spotAccent.intensity = 5.5;
+    spotAccent.position.set(-2.5, 2.3, 2.6);
     beamMat.opacity = 0.045;
 
-    // Doctor glides smoothly on the 5-caster rolling stool from right-back into center hero spot!
-    const glide = easeOutCubic(smoothstep(0.02, 0.62, u));
-    const docX = lerp(2.15, -0.35, glide);
-    const docZ = lerp(3.45, 2.55, glide);
-    const vel = (1 - glide) * (u < 0.62 ? 1.0 : 0.0);
+    // Keep stool/doctor tucked aside so clinical workstation & medication trolley own the frame
     if (refs.doctorOR) {
-      refs.doctorOR.position.set(docX, Math.abs(Math.sin(ct * 9.0)) * 0.015 * vel, docZ);
-      // Turn smoothly to face camera/patient heroically!
-      refs.doctorOR.rotation.set(0.03 * vel, lerp(1.05, 0.28, glide), -0.04 * vel);
-    }
-    if (refs.wheelsOR) {
-      refs.wheelsOR.rotation.y = glide * Math.PI * 5.2;
+      refs.doctorOR.position.set(3.8, 0.0, 3.2);
+      refs.doctorOR.rotation.set(0, -2.4, 0);
     }
 
-    // Dynamic low-to-hero cinematic tracking orbit around the seated anesthesiologist (stays on open floor z >= 1.25, clear of OR table!)
-    const camAng = lerp(-0.48, 0.36, easeInOutCubic(u));
-    const rad = lerp(2.15, 1.92, u);
-    camera.fov = 45;
+    // Smooth cinematic tracking glide across Anesthesia Workstation -> Medication Trolley -> Patient & IV Pole
+    const glide = easeInOutCubic(u);
+    camera.fov = 44;
     camera.updateProjectionMatrix();
     camera.position.set(
-      docX + Math.sin(camAng) * rad,
-      lerp(0.82, 1.38, smoothstep(0.05, 0.85, u)),
-      Math.max(1.25, docZ - Math.cos(camAng) * rad)
+      lerp(-2.55, -0.45, glide),
+      lerp(1.72, 1.48, glide),
+      lerp(3.55, 3.35, glide)
     );
-    camera.lookAt(docX + 0.28, lerp(0.62, 0.88, u), docZ);
+    camera.lookAt(
+      lerp(-2.85, -1.25, glide),
+      lerp(1.22, 1.05, glide),
+      lerp(0.45, 1.25, glide)
+    );
 
-    setCallout(true, 'TEKERLEKLİ TABURE • 3. ŞAHIS', '5 Tekerlekli Kayma Fiziği\nTek Dokunuşla 1./3. Şahıs Geçişi', smoothstep(0.15, 0.30, u));
+    setCallout(true, 'İLAÇ & CİHAZ YÖNETİMİ', 'Propofol • Roküronyum • Sevofluran\nVentilatör, Taze Gaz & IV Kristaloid', smoothstep(0.12, 0.28, u));
   }
   // =====================================================================
   // ACT 3 (14.5s – 22.5s): SWEEPING CRANE OVER FULL 3D OR & 5 CASES
@@ -882,8 +921,8 @@ window.setTrailerTime = function setTrailerTime(t) {
     beamMat.opacity = 0.04;
 
     if (refs.doctorOR) {
-      refs.doctorOR.position.set(-0.65, 0.0, 2.65);
-      refs.doctorOR.rotation.set(0, 0.15, 0);
+      refs.doctorOR.position.set(-2.15, 0.0, 2.35);
+      refs.doctorOR.rotation.set(0, -0.55, 0);
     }
 
     // Sweeping crane arc from Anesthesia Workstation -> Patient -> Live Monitor & USG Cart
@@ -893,7 +932,7 @@ window.setTrailerTime = function setTrailerTime(t) {
     camera.position.set(Math.sin(ang) * 4.55, lerp(2.55, 2.05, u), Math.cos(ang) * 4.35);
     camera.lookAt(lerp(-1.2, 1.3, u), 1.05, 0.35);
 
-    setCallout(true, 'STAJ MODU • 5 KLİNİK SENARYO', 'Preop Kontrol → İndüksiyon →\n3D Müdahale → İdame → Ekstübasyon', smoothstep(0.10, 0.25, u));
+    setCallout(true, '5 KLİNİK VAKA', 'Preop Kontrol → İndüksiyon →\n3D Müdahale → İdame → Ekstübasyon', smoothstep(0.10, 0.25, u));
   }
   // =====================================================================
   // ACT 4 (22.5s – 32.5s): 3D LARYNGOSCOPY, INTUBATION & AUSCULTATION!
@@ -942,8 +981,8 @@ window.setTrailerTime = function setTrailerTime(t) {
     const statusMsg = u < 0.45
       ? 'Macintosh Blade • Epiglot Kaldırılıyor\nCormack-Lehane Derece I Görüş'
       : u < 0.72
-      ? 'Endotrakeal Tüp İlerletiliyor...\nVokal Kordlar Geçildi ✓'
-      : '3 Nokta Oskültasyon Doğrulandı ✓\nSağ/Sol Akciğer: Eşit • EtCO₂: Pozitif';
+      ? 'Endotrakeal Tüp İlerletiliyor...\nVokal Kordlar Geçildi'
+      : '3 Nokta Oskültasyon Doğrulandı\nSağ/Sol Akciğer: Eşit • EtCO₂: Pozitif';
     setCallout(true, '3D LARİNGOSKOPİ & ENTÜBASYON', statusMsg, smoothstep(0.06, 0.18, u));
   }
   // =====================================================================
@@ -987,11 +1026,11 @@ window.setTrailerTime = function setTrailerTime(t) {
       ? 'Seviye: L3–L4 İnterspinöz Aralık\nKatman: Supraspinöz Ligament'
       : u < 0.54
       ? 'Ligamentum Flavum Direnci Hissediliyor...\nSubaraknoid Aralık Hedefleniyor'
-      : 'Dural Geçiş Hissedildi ✓\nBerrak BOS Akışı Pozitif • Bupivakain Hazır';
+      : 'Dural Geçiş Hissedildi\nBerrak BOS Akışı Pozitif • Bupivakain Hazır';
     setCallout(true, '3D LOMBER OMURGA • SPİNAL LAB', layerMsg, smoothstep(0.06, 0.18, u));
   }
   // =====================================================================
-  // ACT 6 (40.5s – 48.5s): LIVE USG FEMORAL NERVE BLOCK + COLOR DOPPLER!
+  // ACT 6 (40.5s – 48.5s): LIVE USG FEMORAL NERVE BLOCK + COLOR & PW DOPPLER!
   // =====================================================================
   else if (ct < 48.5) {
     studioGroup.visible = true;
@@ -1021,10 +1060,10 @@ window.setTrailerTime = function setTrailerTime(t) {
     camera.lookAt(lerp(0.05, 0.34, u), 0.06, 0.12);
 
     const usgMsg = u < 0.35
-      ? 'Renkli Doppler: Femoral Arter Pulsatil\nNAVEL Dizilimi Doğrulandı'
+      ? 'Renkli & PW Doppler: Femoral Arter Pulsatil\nNAVEL Dizilimi Doğrulandı'
       : u < 0.62
-      ? 'İn-Plane Ekojenik İğne Görüşte\nNegatif Aspirasyon: Kan Gelmedi ✓'
-      : 'Perinöral Enjeksiyon Tamamlandı ✓\nAnekoik Donut İşareti Pozitif';
+      ? 'İn-Plane Ekojenik İğne Görüşte\nNegatif Aspirasyon: Kan Gelmedi'
+      : 'Perinöral Enjeksiyon Tamamlandı\nAnekoik Donut İşareti Pozitif';
     setCallout(true, 'CANLI USG • FEMORAL SİNİR BLOĞU', usgMsg, smoothstep(0.06, 0.18, u));
   }
   // =====================================================================
@@ -1043,56 +1082,49 @@ window.setTrailerTime = function setTrailerTime(t) {
     spotOR.intensity = 18.0;
     beamMat.opacity = 0.04;
 
-    // Doctor glides smoothly on stool toward the glowing live monitor & patient!
-    const glide = easeInOutCubic(u);
     if (refs.doctorOR) {
-      refs.doctorOR.position.set(lerp(0.65, 1.55, glide), 0.0, lerp(2.15, 1.35, glide));
-      refs.doctorOR.rotation.set(0, lerp(-0.55, -1.05, glide), 0);
-    }
-    if (refs.wheelsOR) {
-      refs.wheelsOR.rotation.y = ct * 3.8;
+      refs.doctorOR.position.set(-2.35, 0.0, 2.05);
+      refs.doctorOR.rotation.set(0, -0.65, 0);
     }
 
-    camera.fov = 44;
-    camera.updateProjectionMatrix();
-    camera.position.set(lerp(1.35, 2.25, glide), lerp(1.90, 1.62, glide), lerp(2.75, 1.65, glide));
-    camera.lookAt(lerp(1.95, 2.75, glide), lerp(1.32, 1.50, glide), lerp(0.15, -0.25, glide));
-
-    setCallout(true, 'UYANDIRMA & EKSTÜBASYON', 'Sevofluran: %0 • %100 O₂ Yıkama\nSugammadeks → TOF %98 • Güvenli Ekstübasyon ✓', smoothstep(0.08, 0.25, u));
-  }
-  // =====================================================================
-  // ACT 8 (54.5s – 60.0s): GRAND FINALE — FRONT-FACING HERO TURNTABLE!
-  // =====================================================================
-  else {
-    studioGroup.visible = true;
-    finaleStage.visible = true;
-    orBeam.visible = true;
-    const u = (ct - 54.5) / 5.5;
-    scene.background.setHex(0x020810);
-    scene.fog.density = 0.022;
-    hemiLight.intensity = 0.90;
-    keyLight.intensity = 1.65;
-    rimLight.intensity = 1.95;
-    spotOR.intensity = 22.0;
-    spotOR.position.set(0.0, 4.6, 0.4);
-    spotOR.target.position.set(0.0, 0.80, 0.0);
-    orBeam.position.set(0.0, 2.2, 0.0);
-    beamMat.opacity = 0.075 * (1 - smoothstep(0.85, 1.0, u));
-    studioRing.position.set(0.0, 0.01, 0.0);
-    studioParticles.rotation.y = ct * 0.12;
-
-    // Face FRONT (+PI) toward the camera heroically while slowly turning on the glowing turntable!
-    if (refs.doctorFinale) {
-      refs.doctorFinale.rotation.y = lerp(Math.PI - 0.55, Math.PI + 0.45, easeInOutCubic(u));
-    }
-    if (refs.wheelsFinale) {
-      refs.wheelsFinale.rotation.y = ct * 1.8;
-    }
-
+    // Crisp push-in toward the live glowing Patient Monitor & breathing patient (clear of IV pole!)
+    const glide = easeInOutCubic(u);
     camera.fov = 42;
     camera.updateProjectionMatrix();
-    camera.position.set(0.0, lerp(1.18, 1.32, u), lerp(2.85, 3.35, easeOutCubic(u)));
-    camera.lookAt(0.0, 0.52, 0.0);
+    camera.position.set(lerp(1.25, 2.05, glide), lerp(1.75, 1.54, glide), lerp(2.35, 1.32, glide));
+    camera.lookAt(lerp(2.35, 2.95, glide), lerp(1.42, 1.52, glide), lerp(-0.05, -0.32, glide));
+
+    setCallout(true, 'UYANDIRMA & EKSTÜBASYON', 'Sevofluran: %0 • %100 O₂ Yıkama\nSugammadeks → TOF %98 • Güvenli Ekstübasyon', smoothstep(0.08, 0.25, u));
+  }
+  // =====================================================================
+  // ACT 8 (54.5s – 60.0s): GRAND FINALE — WIDE LUMINOUS 3D OR PULLBACK!
+  // =====================================================================
+  else {
+    orGroup.visible = true;
+    orBeam.visible = true;
+    updateMonitorTexture(ct);
+    const u = (ct - 54.5) / 5.5;
+    scene.background.setHex(0x030c14);
+    scene.fog.density = 0.022;
+    hemiLight.intensity = 0.78;
+    keyLight.intensity = 1.30;
+    rimLight.intensity = 1.25;
+    spotOR.intensity = 22.0;
+    spotOR.position.set(0.0, 4.9, 0.0);
+    spotOR.target.position.set(0.0, 1.0, 0.0);
+    orBeam.position.set(0.0, 2.75, 0.0);
+    beamMat.opacity = 0.075 * (1 - smoothstep(0.85, 1.0, u));
+
+    if (refs.doctorOR) {
+      refs.doctorOR.position.set(-2.25, 0.0, 2.25);
+      refs.doctorOR.rotation.set(0, -0.6, 0);
+    }
+
+    // Majestic slow wide crane pullback over the complete 3D operating room
+    camera.fov = 48;
+    camera.updateProjectionMatrix();
+    camera.position.set(lerp(-0.45, 0.35, easeInOutCubic(u)), lerp(2.05, 2.55, u), lerp(3.45, 4.75, easeOutCubic(u)));
+    camera.lookAt(0.0, 1.15, -0.15);
   }
 
   renderer.render(scene, camera);

@@ -1,58 +1,50 @@
 [
   {
     "id": "act1",
-    "start": 1.15,
-    "end": 5.142958333333333,
-    "text": "Ameliyathanenin ışıkları yandığında... bütün kritik kararlar senin elinde.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act1.wav"
+    "start": 1.10,
+    "end": 5.90,
+    "text": "Gerçekçi 3D ameliyathaneye adım at. Preoperatif hazırlıktan güvenli ekstübasyona kadar tüm klinik akışı yönet."
   },
   {
     "id": "act2",
-    "start": 7.3,
-    "end": 13.914958333333333,
-    "text": "Önce tekerlekli taburene otur. Çünkü gerçek bir anestezici, ameliyathaneyi taburesinden yönetir.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act2.wav"
+    "start": 7.10,
+    "end": 13.90,
+    "text": "Cihaz ve havayolu kontrolünü tamamla, şırıngaları etiketleyip hazırla, ventilatör ve akış ayarlarını yap."
   },
   {
     "id": "act3",
-    "start": 15.1,
-    "end": 21.913520833333333,
-    "text": "Beş farklı klinik staj vakası. Preoperatif değerlendirmeden, güvenli uyandırmaya kadar gerçek akış.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act3.wav"
+    "start": 15.05,
+    "end": 22.00,
+    "text": "Beş farklı anestezi vakasında adım adım uygulamalı vaka yönetimi."
   },
   {
     "id": "act4",
-    "start": 23.2,
-    "end": 29.105375,
-    "text": "Üç boyutlu laringoskopiyle vokal kordları gör, tüpü güvenle ilerlet ve üç nokta oskültasyonla doğrula.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act4.wav"
+    "start": 23.10,
+    "end": 31.80,
+    "text": "Üç boyutlu laringoskopiyle vokal kordları gör, endotrakeal tüpü veya LMA'yı yerleştir ve üç nokta oskültasyonla doğrula."
   },
   {
     "id": "act5",
-    "start": 33.15,
-    "end": 38.5695,
-    "text": "Üç boyutlu lomber omurgada katman direncini hisset, beyin omurilik sıvısını yakala ve bloğu yönet.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act5.wav"
+    "start": 33.05,
+    "end": 39.80,
+    "text": "Üç boyutlu lomber omurgada katman direncini takip et, subaraknoid aralığa ulaş ve spinal bloğu yönet."
   },
   {
     "id": "act6",
-    "start": 41.2,
-    "end": 47.008,
-    "text": "Canlı ultrason ve Renkli Doppler rehberliğinde femoral siniri hedefle, iğneni görerek anekoik yayılımı izle.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act6.wav"
+    "start": 41.05,
+    "end": 47.90,
+    "text": "Canlı ultrason, Renkli ve PW Doppler eşliğinde femoral siniri hedefle, in-plane iğneyle anekoik yayılımı izle."
   },
   {
     "id": "act7",
-    "start": 49.05,
-    "end": 54.00397916666667,
-    "text": "Puan baskısı olmadan, hoca gözetiminde pratik yap. Hastanı güvenle uyandır.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act7.wav"
+    "start": 48.95,
+    "end": 54.05,
+    "text": "Gerçek zamanlı vital bulguları takip et, nöromüsküler bloğu geri çevir ve hastanı güvenle uyandır."
   },
   {
     "id": "act8",
-    "start": 55.2,
-    "end": 58.76629166666667,
-    "text": "Anestezi Simülatörü 3D. Şimdi cebinde.",
-    "wav": "/home/antigravity/AnesthesiaSimulator3D/promo_video/vo_clips/act8.wav"
+    "start": 55.05,
+    "end": 59.10,
+    "text": "Anestezi Simülatörü 3D — Android, Windows ve macOS için hazır."
   }
 ]

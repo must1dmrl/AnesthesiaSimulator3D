@@ -318,9 +318,10 @@ def build_pure_cinema_audio():
     clk = np.sin(2 * np.pi * 880.0 * t_clk) * np.exp(-t_clk * 95.0)
     add_stereo(sfx_l, sfx_r, 2.38, clk, gain=0.40)
 
-    # Act 2: Stereo-panned rubber casters of the 5-wheel hospital stool gliding across OR floor!
-    sr_l, sr_r = synth_stool_roll(4.2)
-    add_stereo(sfx_l, sfx_r, 6.80, sr_l, sr_r, gain=0.46)
+    # Act 2: Crisp anesthesia workstation / syringe prep telemetry clicks & ventilator breath!
+    for ct in [7.2, 8.6, 10.1, 11.7]:
+        add_stereo(sfx_l, sfx_r, ct, synth_chime(76, dur=0.18), gain=0.22)
+    add_stereo(sfx_l, sfx_r, 12.6, synth_breath(1.10), gain=0.26)
 
     # Act 3: 5 crisp ascending glassy chimes synced to the 5 case pills appearing!
     for i, ct in enumerate([15.95, 16.60, 17.25, 17.90, 18.55]):
@@ -341,10 +342,11 @@ def build_pure_cinema_audio():
         add_stereo(sfx_l, sfx_r, dt, dp, gain=0.32)
     add_stereo(sfx_l, sfx_r, 47.4, synth_chime(82, dur=0.50), gain=0.25)
 
-    # Act 7: Stool glide to glowing live monitor + reassuring SpO2 chime
-    sr2_l, sr2_r = synth_stool_roll(2.4)
-    add_stereo(sfx_l, sfx_r, 48.9, sr2_l, sr2_r, gain=0.30)
-    add_stereo(sfx_l, sfx_r, 52.8, synth_spo2_beep(790.0), gain=0.28)
+    # Act 7: Live monitor vital chimes & emergence confirmation
+    add_stereo(sfx_l, sfx_r, 49.4, synth_spo2_beep(770.0), gain=0.26)
+    add_stereo(sfx_l, sfx_r, 51.1, synth_spo2_beep(780.0), gain=0.26)
+    add_stereo(sfx_l, sfx_r, 52.8, synth_spo2_beep(795.0), gain=0.28)
+    add_stereo(sfx_l, sfx_r, 53.5, synth_chime(84, dur=0.55), gain=0.26)
 
     # Act 8: Final reassuring double cardiac monitor chime
     add_stereo(sfx_l, sfx_r, 57.5, synth_spo2_beep(785.0), gain=0.26)
