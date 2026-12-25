@@ -16,7 +16,7 @@ env:
   MAC_ZIP_NAME: "AnesthesiaSimulator3D-v3.3-macos-universal.zip"
 
 jobs:
-  build-android-windows:
+  build-all:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -65,76 +65,32 @@ jobs:
               f.write('export/android/debug_keystore_pass = "android"\n')
           PY
 
-      - name: Import Project & Export Android APK + Windows EXE
+      - name: Import Project & Export Android APK + Windows EXE + macOS Universal ZIP
         run: |
           mkdir -p build
           "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --import || true
           "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-debug "Android" "../build/${APK_NAME}"
           "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "Windows Desktop" "../build/${WIN_EXE_NAME}"
-          ls -lh "build/${APK_NAME}" "build/${WIN_EXE_NAME}"
+          "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "macOS" "../build/${MAC_ZIP_NAME}"
+          unzip -l "build/${MAC_ZIP_NAME}" | head -n 25
+          ls -lh "build/${APK_NAME}" "build/${WIN_EXE_NAME}" "build/${MAC_ZIP_NAME}"
 
-      - name: Upload Android & Windows Artifacts
+      - name: Upload All Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: build-android-windows
+          name: AnesthesiaSimulator3D-All-Platforms
           path: |
             build/${{ env.APK_NAME }}
             build/${{ env.WIN_EXE_NAME }}
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download Godot 4.4 (macOS) & Export Templates
-        run: |
-          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}" /tmp/godot_app
-          curl -fsSL -o /tmp/godot_macos.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
-          unzip -q /tmp/godot_macos.zip -d /tmp/godot_app
-          GODOT_BIN="/tmp/godot_app/Godot.app/Contents/MacOS/Godot"
-          chmod +x "$GODOT_BIN"
-          echo "GODOT_BIN=${GODOT_BIN}" >> "$GITHUB_ENV"
-
-          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q /tmp/templates.tpz -d /tmp/templates_raw
-          mv /tmp/templates_raw/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
-          rm -rf /tmp/godot_macos.zip /tmp/templates.tpz /tmp/templates_raw
-
-      - name: Import Project, Export macOS Universal App & Ad-Hoc Sign
-        run: |
-          mkdir -p build
-          "$GODOT_BIN" --headless --path AnesthesiaSimulator3D_Godot --import || true
-          "$GODOT_BIN" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "macOS" "../build/AnesthesiaSimulator3D.app"
-          lipo -info "build/AnesthesiaSimulator3D.app/Contents/MacOS/AnesthesiaSimulator3D" || file "build/AnesthesiaSimulator3D.app/Contents/MacOS/"*
-          codesign --force --deep --sign - "build/AnesthesiaSimulator3D.app"
-          codesign --verify --deep --strict --verbose=2 "build/AnesthesiaSimulator3D.app"
-          ditto -c -k --sequesterRsrc --keepParent "build/AnesthesiaSimulator3D.app" "build/${MAC_ZIP_NAME}"
-          ls -lh "build/${MAC_ZIP_NAME}"
-
-      - name: Upload macOS Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-macos
-          path: build/${{ env.MAC_ZIP_NAME }}
-
-  publish-release:
-    needs: [ build-android-windows, build-macos ]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download All Build Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-
-      - name: List Release Assets
-        run: ls -lh dist/
+            build/${{ env.MAC_ZIP_NAME }}
 
       - name: Publish Latest Multi-Platform Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-android
           name: "Anestezi Simülatörü 3D — v3.3 (Android, Windows & macOS)"
-          files: dist/*
+          files: |
+            build/${{ env.APK_NAME }}
+            build/${{ env.WIN_EXE_NAME }}
+            build/${{ env.MAC_ZIP_NAME }}
           make_latest: true
