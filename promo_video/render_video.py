@@ -62,17 +62,18 @@ def render_chunk(worker_args):
     with sync_playwright() as p:
         browser = launch_browser(p)
         page = browser.new_page(viewport={"width": 1280, "height": 720}, device_scale_factor=1)
-        page.goto(url, wait_until="domcontentloaded")
+        page.goto(url, wait_until="domcontentloaded", timeout=90000)
         page.wait_for_function("() => window.TRAILER_READY === true || !!window.TRAILER_ERROR", timeout=90000)
         err = page.evaluate("() => window.TRAILER_ERROR || null")
         if err:
             raise RuntimeError(f"[W{worker_id}] Three.js init error: {err}")
 
+        tmp_mp4 = chunk_mp4 + ".tmp.mp4"
         ffmpeg_cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-f", "image2pipe", "-vcodec", "mjpeg", "-framerate", str(FPS), "-i", "-",
             "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
-            chunk_mp4,
+            tmp_mp4,
         ]
         proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE)
         total = end_frame - start_frame
@@ -87,14 +88,15 @@ def render_chunk(worker_args):
                     el = time.time() - t_ren
                     rate = (idx + 1) / max(el, 0.01)
                     eta = (total - (idx + 1)) / max(rate, 0.01)
-                    print(f"[W{worker_id}] {idx+1:3d}/{total} (t={ts:5.1f}s) | {rate:4.2f} fps | ETA {eta:5.1f}s", flush=True)
+                    print(f"[C{worker_id:02d}] {idx+1:3d}/{total} (t={ts:5.1f}s) | {rate:4.2f} fps | ETA {eta:5.1f}s", flush=True)
         finally:
             proc.stdin.close()
             rc = proc.wait()
         browser.close()
         if rc != 0:
-            raise RuntimeError(f"[W{worker_id}] ffmpeg failed with {rc}")
-    print(f"[W{worker_id}] Chunk done in {time.time() - t0:.1f}s -> {chunk_mp4}", flush=True)
+            raise RuntimeError(f"[C{worker_id:02d}] ffmpeg failed with {rc}")
+        os.replace(tmp_mp4, chunk_mp4)
+    print(f"[C{worker_id:02d}] Chunk done in {time.time() - t0:.1f}s -> {chunk_mp4}", flush=True)
     return chunk_mp4
 
 
@@ -138,20 +140,29 @@ def main():
     else:
         os.makedirs(CHUNK_DIR, exist_ok=True)
         t_all = time.time()
-        frames_per_worker = TOTAL_FRAMES // NUM_WORKERS
+        num_chunks = 12  # 5.00s (120 frames) per chunk -> balanced dynamic load across 4 workers!
+        frames_per_chunk = TOTAL_FRAMES // num_chunks
         jobs = []
-        for w in range(NUM_WORKERS):
-            s = w * frames_per_worker
-            e = TOTAL_FRAMES if w == NUM_WORKERS - 1 else (w + 1) * frames_per_worker
-            jobs.append((w, url, s, e, os.path.join(CHUNK_DIR, f"chunk_{w}.mp4")))
+        chunk_paths = []
+        for c_idx in range(num_chunks):
+            s = c_idx * frames_per_chunk
+            e = TOTAL_FRAMES if c_idx == num_chunks - 1 else (c_idx + 1) * frames_per_chunk
+            c_path = os.path.join(CHUNK_DIR, f"chunk_{c_idx:02d}.mp4")
+            chunk_paths.append(c_path)
+            if os.path.exists(c_path) and os.path.getsize(c_path) > 50_000:
+                print(f"[C{c_idx:02d}] Cached ({os.path.getsize(c_path)//1024} KB), skipping", flush=True)
+            else:
+                jobs.append((c_idx, url, s, e, c_path))
 
-        ctx = multiprocessing.get_context("spawn")
-        with ctx.Pool(NUM_WORKERS) as pool:
-            chunks = pool.map(render_chunk, jobs)
+        if jobs:
+            ctx = multiprocessing.get_context("spawn")
+            with ctx.Pool(NUM_WORKERS) as pool:
+                for _done in pool.imap_unordered(render_chunk, jobs):
+                    pass
 
         concat_txt = os.path.join(CHUNK_DIR, "concat.txt")
         with open(concat_txt, "w", encoding="utf-8") as f:
-            for c in chunks:
+            for c in chunk_paths:
                 f.write(f"file '{c}'\n")
 
         # Mux video chunks + 60.00s stereo master audio into final faststart H.264 MP4!

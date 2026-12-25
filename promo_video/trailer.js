@@ -20,7 +20,7 @@ const easeInOutCubic = (t) => {
 // Renderer setup: 960x540 WebGL buffer CSS-upscaled smoothly to 1280x720 (crisp 720p vector HTML/ECG overlay, ~5x faster on CPU SwiftShader!)
 const canvas = document.getElementById('webgl-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-renderer.setSize(960, 540, false);
+renderer.setSize(800, 450, false);
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
