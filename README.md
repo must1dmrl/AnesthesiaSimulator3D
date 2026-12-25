@@ -1,24 +1,199 @@
-# Anestezi Simülatörü 3D (Godot 4.4 — v3.1 Staj Sürümü)
+<div align="center">
 
-Tıp fakültesi anestezi stajında öğretim üyesi gözetiminde klinik akışı, 3D havayolu yönetimini, spinal anesteziyi ve USG eşliğinde periferik sinir bloğunu sanal ortamda deneyimlemek için geliştirilmiş etkileşimli 3D anestezi eğitim simülatörü.
+# 🩺 Anestezi Simülatörü 3D
 
-## Android APK İndir
-En son otomatik derlenen Android (`arm64-v8a`) kurulum dosyasını **Releases** sekmesinden doğrudan indirebilirsin:
-- **[Son Sürüm Android APK (Releases)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)**
+**Tıp Fakültesi Anestezi Stajı için Etkileşimli 3D Klinik Eğitim Simülatörü**
 
-## v3.1 Öne Çıkan Özellikler
-- **Tekerlekli Taburede Oturan 3D Anestezici:** 5 tekerlekli klasik yuvarlak ameliyathane taburesinde oturan (scrubs, bone, cerrahi maske, stetoskop, yaka kartı, ameliyathane terliği) 3D anestezici karakteriyle yumuşak kayma fiziği, tekerlek dönüşü, zemin tekerlek sesi ve üst çubuktan tek dokunuşla **`🪑 3. ŞAHIS` / `👁 1. ŞAHIS`** kamera geçişi!
-- **5 Klasik Anestezi Staj Vakası:**
-  1. **Vaka 001:** Yetersiz spinal blok → Genel anesteziye geçiş (3D entübasyon + idame + uyandırma/ekstübasyon)
-  2. **Vaka 002:** Spinal anestezi uygulaması (3D lomber omurga + katman direnç hissi + IV sıvı/vazopresör + blok takibi)
-  3. **Vaka 003:** Standart elektif genel anestezi — Laparoskopik kolesistektomi (baştan sona 3D entübasyon, oskültasyon, sevofluran, NMB reversal ve ekstübasyon)
-  4. **Vaka 004:** Kısa girişimde 3D LMA (Laringeal Maske) — kas gevşeticisiz supraglottik havayolu yönetimi
-  5. **Vaka 005:** USG eşliğinde Femoral Sinir Bloğu (NAVEL anatomisi, canlı Renkli Doppler, ven kompresyonu, in-plane ekojenik iğne, negatif aspirasyon ve anekoik Donut yayılımı)
-- **Gerçek 3D Laringoskopi, Entübasyon ve 3D LMA:** Blender PBR anatomik larinks/epiglot/vokal kord modeli, dinamik LED laringoskop ışığı, Cormack-Lehane görüş derecelendirmesi, Laringoskop Bakışı + Yan Anatomik Kesit 3D kameraları.
-- **3 Nokta Stetoskop Oskültasyonu & Kapnografi:** Sağ akciğer, sol akciğer ve epigastriumda sentezlenmiş gerçekçi solunum / mide gurultusu sesleri ve canlı EtCO₂ dalga formu.
-- **Uyandırma & Güvenli Ekstübasyon:** Sevofluran kesme, `%100 O₂` yıkama, **Sugammadeks / Neostigmin + Atropin** ile TOF ≥ `%90` kontrolü ve ekstübasyon / LMA çıkarılması.
-- **IV Kristaloid Sıvı Yönetimi:** 3D serum askısından veya İlaç İstasyonu'ndan `+250 / +500 mL` bolus.
-- **Hoca-Öğrenci Konforu:** Üst çubuktan tek dokunuşla **Tam Ekran Canlı Monitör**, **İpucu Aç/Kapa**, ve vaka sonunda puan baskısı olmadan sohbet odaklı **Klinik Vaka Özeti**.
+[![Sürüm](https://img.shields.io/badge/S%C3%BCr%C3%BCm-v3.3-10b981?style=for-the-badge)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)
+[![Godot](https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godot-engine&logoColor=white)](https://godotengine.org/)
+[![Android APK](https://img.shields.io/badge/Android-arm64--v8a%20APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)
+[![Klinik Vaka](https://img.shields.io/badge/Klinik%20Vaka-5%20Senaryo-0ea5e9?style=for-the-badge)](#-5-klasik-anestezi-staj-vakası)
+[![Dil](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-e11d48?style=for-the-badge)](#)
 
-## Uyarı
-Bu proje eğitim ve staj tanıtım amaçlı bir simülasyondur; gerçek hasta bakımı veya klinik karar desteği için kullanılmaz.
+[📥 Android APK İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
+[🎬 60s Tanıtım Videosu](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4) •
+[📸 Ekran Görüntüleri](#-ekran-görüntüleri) •
+[🩺 Klinik Vakalar](#-5-klasik-anestezi-staj-vakası) •
+[📋 Değişiklik Geçmişi](#-değişiklik-geçmişi-changelog)
+
+<br/>
+
+<img src="docs/screenshots/hero_or.jpg" alt="Anestezi Simülatörü 3D — Ameliyathane 1. Şahıs Görünümü" width="92%" />
+
+</div>
+
+---
+
+## 🎯 Projenin Amacı
+
+**Anestezi Simülatörü 3D**, tıp fakültesi anesteziyoloji ve reanimasyon stajındaki öğrencilerin **öğretim üyesi gözetiminde** temel ameliyathane akışını, havayolu yönetimini, spinal anesteziyi, USG eşliğinde periferik sinir bloğunu ve canlı hasta monitörizasyonunu güvenli bir sanal ortamda deneyimleyebilmesi için geliştirilmiştir.
+
+- Katı ve stresli bir sınav/puanlama aracı değil; **klinik sırayı, ekipman kullanımını ve karar alma mantığını** görsel ve uygulamalı olarak kavramayı hedefleyen bir staj destek aracıdır.
+- Gerçek 3D ameliyathane ortamında dolaşarak preoperatif hazırlıktan güvenli ekstübasyona kadar tüm anestezi yönetimini adım adım uygulama imkânı sunar.
+
+> [!IMPORTANT]
+> **Eğitim Amaçlı Feragatname:** Bu uygulama yalnızca tıp eğitimi ve staj oryantasyonu amacıyla hazırlanmış kurgusal bir simülasyondur. İlaç dozları, fizyoloji zaman sabitleri ve klinik senaryolar eğitim için sadeleştirilmiş/hızlandırılmıştır; **gerçek hasta bakımı, tanı veya klinik karar desteği için kullanılamaz.**
+
+---
+
+## 📥 İndirme ve Kurulum (İndirecek Kişinin Bilmesi Gerekenler)
+
+### 1) Android Telefona / Tablete Kurulum (Önerilen)
+
+En güncel sürümü aşağıdaki doğrudan bağlantıdan indirebilirsin:
+
+> ### 👉 **[AnesthesiaSimulator3D-v3.3-android-arm64.apk İndir (~44 MB)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)**
+> *(Tüm sürüm dosyaları için: [GitHub Releases Sayfası](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android))*
+
+**Adım adım kurulum:**
+1. Yukarıdaki bağlantıdan `.apk` dosyasını telefonuna indir.
+2. İndirilen dosyaya dokun. Uygulama Google Play dışından kurulduğu için Android standart güvenlik uyarısı gösterecektir → **Ayarlar → "Bu kaynaktan izin ver / Bilinmeyen uygulamalara izin ver"** seçeneğini aç.
+3. **Yükle** düğmesine dokun ve uygulamayı başlat.
+
+| Özellik | Bilgi |
+| :--- | :--- |
+| **Desteklenen Cihazlar** | 64-bit Android telefon ve tabletler (`arm64-v8a`, Android 8.0 ve üzeri) |
+| **Dosya Boyutu** | ~44 MB |
+| **İnternet / Üyelik** | **Gerekmez** — tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz |
+| **Ekran Yönü** | Yatay (**Landscape**) kullanım içindir |
+| **Telefon Yazı & Menü Boyutu** | Küçük veya büyük ekranlara göre oyun içindeki **`☰ MENÜ → Arayüz Boyutu (%90 / %100 / %115 / %128)`** ayarından tek dokunuşla büyütüp küçültebilirsin |
+| **İlk Defa Açanlar İçin** | İlk açılışta kısa **Hoş Geldin Rehberi** açılır; oyun içinde üst çubuktaki **`📋 GÖREVLER`** düğmesi o vakada sıradaki adımları canlı olarak gösterir |
+
+### 2) Bilgisayarda (Windows / Linux / macOS) Çalıştırma
+
+Kaynak koddan incelemek veya bilgisayarda çalıştırmak istersen:
+1. [Godot Engine 4.4 (Standard)](https://godotengine.org/download/) sürümünü indir.
+2. Bu repoyu klonla veya ZIP olarak indir:
+   ```bash
+   git clone https://github.com/must1dmrl/AnesthesiaSimulator3D.git
+   ```
+3. Godot 4.4 içinde `AnesthesiaSimulator3D_Godot/project.godot` dosyasını açıp **F5** ile çalıştır.
+
+---
+
+## 🎬 60 Saniyelik Tanıtım Videosu
+
+Simülatörün gerçek 3D modelleriyle hazırlanmış 60 saniyelik sinematik tanıtım videosunu doğrudan izleyebilir veya indirebilirsin:
+
+- ▶️ **[Anestezi Simülatörü 3D — 60s Tanıtım Videosu (MP4, 720p)](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4)**
+
+---
+
+## 📸 Ekran Görüntüleri
+
+| 1. Şahıs Ameliyathane & Canlı Monitör | 3D Laringoskopi & Entübasyon (Cormack-Lehane) |
+| :---: | :---: |
+| <img src="docs/screenshots/hero_or.jpg" alt="Ameliyathane 1. Şahıs" width="100%" /> | <img src="docs/screenshots/airway_3d.jpg" alt="3D Laringoskopi ve Entübasyon" width="100%" /> |
+| **Dinamik Canlı USG + Renkli & PW Doppler** | **3D Lomber Spinal Anestezi Laboratuvarı** |
+| <img src="docs/screenshots/usg_dynamic.jpg" alt="Dinamik Canlı USG Femoral Sinir Bloğu" width="100%" /> | <img src="docs/screenshots/spinal_3d.jpg" alt="3D Spinal Anestezi" width="100%" /> |
+| **Tekerlekli Taburede Oturan 3D Anestezici** | **Mobil Canlı Görev Listesi & Ölçeklenebilir UI** |
+| <img src="docs/screenshots/stool_3rd_person.jpg" alt="Tekerlekli Taburede Anestezici" width="100%" /> | <img src="docs/screenshots/checklist_mobile.jpg" alt="Canlı Görevler Listesi" width="100%" /> |
+
+---
+
+## 🩺 5 Klasik Anestezi Staj Vakası
+
+| Vaka | Klinik Senaryo | Anestezi Planı | Temel Uygulama Adımları |
+| :---: | :--- | :--- | :--- |
+| **001** | **Yetersiz Spinal Blok → Genel Anesteziye Dönüş** | Spinal Değerlendirme → 3D Entübasyon (GA) | Preop & ekipman kontrolü, dermatom değerlendirmesi, IV indüksiyon, 3D entübasyon + oskültasyon, sevofluran idame, Sugammadeks & ekstübasyon |
+| **002** | **Spinal Anestezi Uygulaması** | Rejyonal (Subaraknoid Blok) | 3D lomber omurgada fleksiyon, interspace seçimi, steril boyama, doku katmanı direnç hissi, BOS gelişi, hiperbarik bupivakain, IV sıvı/vazopresör yönetimi |
+| **003** | **Elektif Genel Anestezi (Laparoskopik Kolesistektomi)** | Standart Endotrakeal GA | Preoksijenizasyon, Propofol/Roküronyum, 3D laringoskopi & ETT doğrulama, ventilatör & sevofluran ayarı, Neostigmin + Atropin ile reversal & ekstübasyon |
+| **004** | **Kısa Girişimde Supraglottik Havayolu** | Kas Gevşeticisiz 3D LMA | NMB kullanmadan indüksiyon, 3D Laringeal Maske yerleştirme ve kaf şişirme, 3 nokta oskültasyon, ventilatör idamesi ve LMA çıkarılması |
+| **005** | **USG Eşliğinde Femoral Sinir Bloğu** | Periferik Sinir Bloğu (USG) | Lineer prob taraması, NAVEL anatomisi, canlı Renkli & PW Doppler, ven kompresyon testi, in-plane ekojenik iğne, negatif aspirasyon, anekoik Donut yayılımı (ve IV yanlış yol / LAST uyarısı) |
+
+---
+
+## ✨ Öne Çıkan Özellikler
+
+- **🫁 Gerçek 3D Havayolu Yönetimi (Entübasyon & LMA):** Anatomik 3D larinks, epiglot, vokal kordlar ve LED laringoskop ışığı; Cormack-Lehane görüş derecelendirmesi, özofageal entübasyon tespiti ve 3 nokta (sağ/sol akciğer + epigastrium) sentezlenmiş stetoskop oskültasyonu.
+- **📡 Dinamik Canlı USG Ekranı:** 4 kareli gerçekçi Rayleigh benek (speckle) titremesi, nabız ve solunumla senkron doku hareketi, Renkli Doppler + altta akan trifazik PW-Doppler spektral dalga bandı, posterior akustik güçlenme, kemik gölgesi, Fasya İliaka çadırlaşması (tenting), anekoik Donut yayılımı, **Derinlik (3.5 / 4.5 / 6.0 cm)** ve **Dondur** kontrolleri.
+- **💉 3D Lomber Spinal Laboratuvarı:** Fleksiyon pozisyonu, L3–L4 / L4–L5 palpasyonu, steril hazırlık, katman katman iğne direnç grafiği, BOS damlası ve hemodinamik takip.
+- **💊 İlaç İstasyonu, Ventilatör & Uyandırma:** Şırınga hazırlama/etiketleme, IV bolus ve kristaloid sıvı (`+250 / +500 mL`), hacim kontrollü ventilatör & sevofluran vaporizörü, `%100 O₂` yıkama ve TOF ≥ `%90` kontrolüyle güvenli ekstübasyon.
+- **🪑 Tekerlekli Taburede Anestezici & Kamera Geçişi:** Yüksek 1. şahıs başlangıç açısı + üst çubuktan tek dokunuşla 5 tekerlekli ameliyathane taburesinde 3. şahıs görünümüne geçiş.
+- **📱 Mobil Öncelikli Eğitim Arayüzü:** İlk açılış rehberi, **Nasıl Oynanır**, canlı **`📋 GÖREVLER`** kontrol listesi, tek dokunuşla **Tam Ekran Canlı Monitör**, hoca-öğrenci için **İpucu Aç/Kapa** ve puan baskısı olmayan sohbet odaklı **Vaka Özeti**.
+
+---
+
+## 🎮 Kontroller
+
+| Eylem | Mobil (Dokunmatik) | Bilgisayar (PC) |
+| :--- | :--- | :--- |
+| **Hareket Etme** | Sol alt sanal joystick | `W` `A` `S` `D` veya Ok tuşları |
+| **Etrafa Bakma** | Ekranın sağ tarafını sürükle | Fare ile bakış / sürükleme |
+| **Cihaz / Hasta Etkileşimi** | Yaklaş ve nesneye dokun | Nesneye tıkla veya `E` |
+| **Kamera Değiştir (1./3. Şahıs)** | Üst çubuk `👁 1. ŞAHIS / 🪑 3. ŞAHIS` | `V` veya üst çubuk düğmesi |
+| **Görev Listesi / Monitör / Menü** | Üst çubuk `📋 GÖREVLER` • `🖥 MONİTÖR` • `☰ MENÜ` | Üst çubuk düğmeleri / `Esc` |
+
+---
+
+## 📂 Proje Yapısı
+
+```text
+AnesthesiaSimulator3D/
+├── AnesthesiaSimulator3D_Godot/   # Godot 4.4 proje kaynak kodları ve 3D PBR modeller (.glb)
+│   ├── Core/                      # Vaka verileri (CaseData), ilaçlar (DrugData), ayarlar, ses
+│   ├── Patient/                   # Eğitimsel fizyoloji & farmakokinetik modeli
+│   ├── Simulation/                # 3D Havayolu, 3D Spinal, Dinamik USG, Canlı Monitör
+│   ├── UI/                        # Ön değerlendirme, İlaç İstasyonu, Ventilatör, Görevler, Rehber
+│   └── Assets/Models/             # Optimize edilmiş PBR ameliyathane, hasta, cihaz ve tabure modelleri
+├── docs/screenshots/              # GitHub README ekran görüntüleri
+├── promo_video/                   # Three.js tabanlı 60 sn tanıtım videosu üretim stüdyosu
+├── .github/workflows/             # Otomatik Godot 4.4 Android APK derleme ve Release akışı
+├── CHANGELOG.md                   # Tüm sürümlerin ayrıntılı değişiklik günlüğü
+└── README.md
+```
+
+---
+
+## 📋 Değişiklik Geçmişi (Changelog)
+
+Tüm sürümlerin tam dökümü için [`CHANGELOG.md`](./CHANGELOG.md) dosyasına da göz atabilirsin.
+
+### 🟢 v3.3 (Güncel Sürüm — 25 Aralık 2026)
+- **Menü Alt Kesilme Düzeltmeleri:** Alt HUD görev kartı yukarı doğru genişleyecek şekilde düzeltildi; `PreopPanel`, `DrugStation`, `VentilatorPanel`, `EmergencePanel`, `CaseFileOverlay`, `UltrasoundBlockLab` ve etkileşim pencereleri kaydırılabilir (`ScrollContainer`) + alt boşluklu hale getirildi.
+- **Hasta / Ekipman Kontrolünde Başa Atma Düzeltildi:** Ön değerlendirme ve ekipman kontrolünde madde işaretlendiğinde artık arka plandaki Hasta Dosyası öne atlamıyor ve liste kaydırma konumu korunuyor.
+- **Daha Dinamik Canlı USG:** 4 kareli Rayleigh benek (speckle) animasyonu, nabız ve solunuma senkron doku salınımı, Renkli Doppler + altta akan trifazik **PW-Doppler spektral dalga bandı**, posterior akustik güçlenme, kemik gölgesi, dinamik Fasya İliaka çadırlaşması (tenting), halkalı Donut yayılımı ve üst çubukta **Derinlik (3.5/4.5/6.0 cm)** + **❄ Dondur** kontrolleri eklendi.
+- **Yüksek 1. Şahıs Başlangıç & Temiz Model:** Oyun doğrudan yüksek 1. şahıs açısıyla başlıyor; 1. şahısta hareket ederken oluşan üst gövde/omuz/stetoskop çakışması ve tabure sallanması giderildi.
+
+<details>
+<summary><strong>📌 v3.2 — Mobil UX, Arayüz Ölçeği, Rehber & Dokunma Önceliği</strong></summary>
+
+- Üst üste açılan pencerelerde dokunmanın alttaki menüye geçmesi (`z_index` / SceneTree sırası) hatası çözüldü.
+- Canlı **Arayüz Boyutu (`%90`, `%100`, `%115`, `%128`)** ayarı eklendi (telefonda varsayılan `%115`).
+- İlk açılış **Hoş Geldin Rehberi**, **Nasıl Oynanır**, **Canlı Görevler (`📋 GÖREVLER`)** ve oyun içi **`☰ MENÜ`** hızlı ayar paneli eklendi.
+
+</details>
+
+<details>
+<summary><strong>📌 v3.1 — Tekerlekli Taburede 3D Anestezici</strong></summary>
+
+- 5 tekerlekli ameliyathane taburesinde oturan 3D anestezici modeli (`Anesthesiologist_Stool_opt.glb`), yumuşak kayma fiziği, tekerlek dönüşü ve zemin sesi eklendi.
+- `SpringArm3D` duvar korumalı 3. şahıs ve 1. şahıs kamera geçişi eklendi.
+- 60 saniyelik Three.js sinematik tanıtım videosu (müzik + klinik efektler) eklendi.
+
+</details>
+
+<details>
+<summary><strong>📌 v3.0 — Staj Sürümü (3D Entübasyon, 3D LMA, 3D Spinal, USG Bloğu & 5 Vaka)</strong></summary>
+
+- Gerçek 3D laringoskopi/entübasyon ve 3D LMA laboratuvarı + 3 nokta stetoskop oskültasyonu eklendi.
+- 3D lomber omurga görselleştirmeli Spinal Anestezi laboratuvarı geliştirildi.
+- USG eşliğinde Femoral Sinir Bloğu (Vaka 005) ve LAST güvenlik uyarısı eklendi.
+- Uyandırma / reversal (Sugammadeks, Neostigmin + Atropin) / ekstübasyon, IV sıvı bolusu, Tam Ekran Monitör ve 5 tam klinik staj vakası tamamlandı.
+
+</details>
+
+<details>
+<summary><strong>📌 v2.5 — İlk PBR 3D Yenileme & Otomatik Android APK CI</strong></summary>
+
+- Temel geometrik şekiller yerine gerçekçi PBR 3D ameliyathane, anestezi cihazı, hasta monitörü, hasta ve ekipman modelleri eklendi.
+- Kritik oynanış ve arayüz hataları temizlendi.
+- GitHub Actions üzerinden otomatik Godot 4.4 Android (`arm64-v8a`) APK derleme ve Release akışı kuruldu.
+
+</details>
+
+---
+
+<div align="center">
+  <sub>Mustafa Demirel tarafından tıp fakültesi anestezi stajı eğitim desteği amacıyla geliştirilmiştir.</sub>
+</div>
