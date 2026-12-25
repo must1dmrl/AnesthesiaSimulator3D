@@ -62,7 +62,54 @@ func _ready() -> void:
     audio.call("start_monitoring")
     _build_stage()
     _build_ui()
+    _build_portrait_guard()
     _play_intro()
+
+
+func _build_portrait_guard() -> void:
+    if ui == null or ui.get_node_or_null("PortraitGuard") != null:
+        return
+    var guard := ColorRect.new()
+    guard.name = "PortraitGuard"
+    guard.color = Color(0.02, 0.055, 0.085, 0.98)
+    guard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    guard.mouse_filter = Control.MOUSE_FILTER_STOP
+    guard.z_index = 4000
+    guard.visible = false
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    guard.add_child(center)
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 14)
+    center.add_child(box)
+    var title := Label.new()
+    title.text = "LÜTFEN CİHAZINIZI YATAY ÇEVİRİN"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 24)
+    title.add_theme_color_override("font_color", Color("#5eead4"))
+    box.add_child(title)
+    var sub := Label.new()
+    sub.text = "Anestezi Simülatörü 3D yalnızca yatay (landscape) ekranda oynanabilir.\nDevam etmek için telefonunuzu yan çevirin."
+    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    sub.custom_minimum_size.x = 340
+    sub.add_theme_font_size_override("font_size", 16)
+    sub.add_theme_color_override("font_color", Color("#e2eef2"))
+    box.add_child(sub)
+    ui.add_child(guard)
+    if not get_viewport().size_changed.is_connected(_update_portrait_guard):
+        get_viewport().size_changed.connect(_update_portrait_guard)
+    call_deferred("_update_portrait_guard")
+
+
+func _update_portrait_guard() -> void:
+    if ui == null:
+        return
+    var guard := ui.get_node_or_null("PortraitGuard") as Control
+    if guard == null:
+        return
+    var sz := get_viewport().get_visible_rect().size
+    guard.visible = sz.y > sz.x * 1.02
 
 
 func _process(delta: float) -> void:

@@ -1596,55 +1596,132 @@ func _toggle_camera_view_mode() -> void:
         selected_label.text = "Kamera: Tekerlekli taburede 3. şahıs görünüm" if third_person_stool else "Kamera: Taburede oturur 1. şahıs görünüm (aşağı bak: taburen burada!)"
 
 func _build_touch_controls() -> void:
-    # A compact virtual joystick in the lower-left corner.
+    # Generous, comfortable thumb joystick in the lower-left corner for mobile & touch web.
     joystick_base = Panel.new()
     joystick_base.name = "MoveJoystickBase"
     joystick_base.anchor_left = 0.0
     joystick_base.anchor_top = 1.0
     joystick_base.anchor_right = 0.0
     joystick_base.anchor_bottom = 1.0
-    joystick_base.offset_left = 28.0
-    joystick_base.offset_top = -190.0
-    joystick_base.offset_right = 178.0
-    joystick_base.offset_bottom = -40.0
+    joystick_base.offset_left = 26.0
+    joystick_base.offset_top = -236.0
+    joystick_base.offset_right = 236.0
+    joystick_base.offset_bottom = -26.0
     joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var base_style := StyleBoxFlat.new()
-    base_style.bg_color = Color(0.08, 0.13, 0.17, 0.48)
-    base_style.set_corner_radius_all(75)
-    base_style.set_border_width_all(2)
-    base_style.border_color = Color(0.65, 0.78, 0.82, 0.45)
+    base_style.bg_color = Color(0.05, 0.12, 0.17, 0.56)
+    base_style.set_corner_radius_all(105)
+    base_style.set_border_width_all(3)
+    base_style.border_color = Color(0.32, 0.86, 0.78, 0.62)
     joystick_base.add_theme_stylebox_override("panel", base_style)
     hud.add_child(joystick_base)
 
+    # Inner ring guide for tactile visual feedback
+    var inner_ring := Panel.new()
+    inner_ring.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+    inner_ring.offset_left = -52.0
+    inner_ring.offset_top = -52.0
+    inner_ring.offset_right = 52.0
+    inner_ring.offset_bottom = 52.0
+    inner_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var ring_style := StyleBoxFlat.new()
+    ring_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+    ring_style.set_corner_radius_all(52)
+    ring_style.set_border_width_all(1)
+    ring_style.border_color = Color(0.65, 0.88, 0.90, 0.25)
+    inner_ring.add_theme_stylebox_override("panel", ring_style)
+    joystick_base.add_child(inner_ring)
+
+    # Parent knob directly to joystick_base so screen rotations never detach it!
     joystick_knob = Panel.new()
     joystick_knob.name = "MoveJoystickKnob"
-    joystick_knob.size = Vector2(54.0, 54.0)
+    joystick_knob.size = Vector2(82.0, 82.0)
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var knob_style := StyleBoxFlat.new()
-    knob_style.bg_color = Color(0.72, 0.86, 0.89, 0.78)
-    knob_style.set_corner_radius_all(27)
+    knob_style.bg_color = Color(0.42, 0.90, 0.82, 0.85)
+    knob_style.set_corner_radius_all(41)
+    knob_style.set_border_width_all(2)
+    knob_style.border_color = Color(0.92, 1.0, 0.98, 0.88)
     joystick_knob.add_theme_stylebox_override("panel", knob_style)
-    hud.add_child(joystick_knob)
+    joystick_base.add_child(joystick_knob)
+    call_deferred("_center_joystick_knob")
+    _build_portrait_guard()
+
+func _build_portrait_guard() -> void:
+    if hud == null or hud.get_node_or_null("PortraitGuard") != null:
+        return
+    var guard := ColorRect.new()
+    guard.name = "PortraitGuard"
+    guard.color = Color(0.02, 0.055, 0.085, 0.98)
+    guard.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    guard.mouse_filter = Control.MOUSE_FILTER_STOP
+    guard.z_index = 4000
+    guard.visible = false
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    guard.add_child(center)
+    var box := VBoxContainer.new()
+    box.add_theme_constant_override("separation", 14)
+    center.add_child(box)
+    var title := Label.new()
+    title.text = "LÜTFEN CİHAZINIZI YATAY ÇEVİRİN"
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_font_size_override("font_size", 24)
+    title.add_theme_color_override("font_color", Color("#5eead4"))
+    box.add_child(title)
+    var sub := Label.new()
+    sub.text = "Anestezi Simülatörü 3D yalnızca yatay (landscape) ekranda oynanabilir.\nDevam etmek için telefonunuzu yan çevirin."
+    sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    sub.custom_minimum_size.x = 340
+    sub.add_theme_font_size_override("font_size", 16)
+    sub.add_theme_color_override("font_color", Color("#e2eef2"))
+    box.add_child(sub)
+    hud.add_child(guard)
+    if not get_viewport().size_changed.is_connected(_update_portrait_guard):
+        get_viewport().size_changed.connect(_update_portrait_guard)
+    call_deferred("_update_portrait_guard")
+
+func _update_portrait_guard() -> void:
+    if hud == null:
+        return
+    var guard := hud.get_node_or_null("PortraitGuard") as Control
+    if guard == null:
+        return
+    var sz := get_viewport().get_visible_rect().size
+    var is_portrait := sz.y > sz.x * 1.02
+    guard.visible = is_portrait
+    if is_portrait:
+        _reset_joystick()
+        look_touch_id = -1
+        mouse_left_down = false
+        dragging = false
     call_deferred("_center_joystick_knob")
 
 func _center_joystick_knob() -> void:
-    var center := joystick_base.position + joystick_base.size * 0.5
-    joystick_knob.position = center - joystick_knob.size * 0.5
+    if joystick_base == null or joystick_knob == null:
+        return
+    joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5
 
 func _update_joystick(touch_position: Vector2) -> void:
-    var center := joystick_base.position + joystick_base.size * 0.5
-    var offset := touch_position - center
-    var radius := 48.0
+    if joystick_base == null or joystick_knob == null:
+        return
+    var base_center := joystick_base.global_position + joystick_base.size * 0.5
+    var offset := touch_position - base_center
+    var radius := 74.0
     if offset.length() > radius:
         offset = offset.normalized() * radius
-    joystick_vector = Vector2(offset.x / radius, offset.y / radius)
-    joystick_knob.position = center + offset - joystick_knob.size * 0.5
+    var norm := offset / radius
+    if norm.length() < 0.08:
+        joystick_vector = Vector2.ZERO
+    else:
+        joystick_vector = norm
+    joystick_knob.position = (joystick_base.size - joystick_knob.size) * 0.5 + offset
 
 func _reset_joystick() -> void:
     joystick_vector = Vector2.ZERO
     joystick_touch_id = -1
-    var center := joystick_base.position + joystick_base.size * 0.5
-    joystick_knob.position = center - joystick_knob.size * 0.5
+    _center_joystick_knob()
 
 func _any_overlay_open() -> bool:
     return (equipment_screen != null and equipment_screen.visible) \
@@ -1843,8 +1920,8 @@ func _build_hud() -> void:
     hud.add_child(reticle)
 
     var action_panel = PanelContainer.new()
-    # Keep the lower-left corner free for the virtual movement joystick.
-    action_panel.anchor_left = 0.28
+    # Keep the lower-left corner free for the enlarged virtual movement joystick.
+    action_panel.anchor_left = 0.30
     action_panel.anchor_right = 0.98
     action_panel.anchor_top = 0.82
     action_panel.anchor_bottom = 0.98
@@ -2650,36 +2727,91 @@ func _open_case_file() -> void:
     _bring_overlay_to_front(file_overlay)
     _refresh_stage_text()
 
+func _input(event: InputEvent) -> void:
+    if _any_overlay_open() or (interaction_panel != null and interaction_panel.visible):
+        return
+    # Process already-claimed multi-touch fingers BEFORE GUI so dragging across HUD never breaks or sticks!
+    if event is InputEventScreenDrag:
+        if event.index == joystick_touch_id:
+            last_touch_msec = Time.get_ticks_msec()
+            mouse_left_down = false
+            dragging = false
+            _update_joystick(event.position)
+            get_viewport().set_input_as_handled()
+        elif event.index == look_touch_id:
+            last_touch_msec = Time.get_ticks_msec()
+            mouse_left_down = false
+            dragging = false
+            _apply_look(event.relative)
+            look_last = event.position
+            get_viewport().set_input_as_handled()
+    elif event is InputEventScreenTouch and not event.pressed:
+        if event.index == joystick_touch_id:
+            last_touch_msec = Time.get_ticks_msec()
+            _reset_joystick()
+            get_viewport().set_input_as_handled()
+        elif event.index == look_touch_id:
+            last_touch_msec = Time.get_ticks_msec()
+            if look_start.distance_to(event.position) < 18.0:
+                _pick_object(event.position)
+            look_touch_id = -1
+            get_viewport().set_input_as_handled()
+
 func _unhandled_input(event: InputEvent) -> void:
-    if _any_overlay_open():
+    if _any_overlay_open() or (interaction_panel != null and interaction_panel.visible):
+        if joystick_touch_id != -1:
+            _reset_joystick()
+        look_touch_id = -1
+        mouse_left_down = false
+        dragging = false
         return
     if event is InputEventScreenTouch:
         last_touch_msec = Time.get_ticks_msec()
+        mouse_left_down = false
+        dragging = false
         if event.pressed:
             var view_size := get_viewport().get_visible_rect().size
-            if event.position.x < view_size.x * 0.42 and event.position.y > view_size.y * 0.58:
+            var in_joy_zone := false
+            if joystick_base != null:
+                var joy_rect := Rect2(joystick_base.global_position - Vector2(36.0, 36.0), joystick_base.size + Vector2(72.0, 72.0))
+                in_joy_zone = joy_rect.has_point(event.position)
+            if not in_joy_zone:
+                in_joy_zone = event.position.x < view_size.x * 0.34 and event.position.y > view_size.y * 0.45
+            if joystick_touch_id == -1 and in_joy_zone:
                 joystick_touch_id = event.index
                 _update_joystick(event.position)
-            elif event.position.x > view_size.x * 0.45:
+                get_viewport().set_input_as_handled()
+            elif look_touch_id == -1 and event.index != joystick_touch_id:
                 look_touch_id = event.index
                 look_last = event.position
                 look_start = event.position
+                get_viewport().set_input_as_handled()
         else:
             if event.index == joystick_touch_id:
                 _reset_joystick()
-            if event.index == look_touch_id:
-                if look_start.distance_to(event.position) < 12.0:
+                get_viewport().set_input_as_handled()
+            elif event.index == look_touch_id:
+                if look_start.distance_to(event.position) < 18.0:
                     _pick_object(event.position)
                 look_touch_id = -1
+                get_viewport().set_input_as_handled()
     elif event is InputEventScreenDrag:
+        last_touch_msec = Time.get_ticks_msec()
+        mouse_left_down = false
+        dragging = false
         if event.index == joystick_touch_id:
             _update_joystick(event.position)
+            get_viewport().set_input_as_handled()
         elif event.index == look_touch_id:
             _apply_look(event.relative)
+            look_last = event.position
+            get_viewport().set_input_as_handled()
     elif event is InputEventMouseButton:
+        if event.device == InputEvent.DEVICE_ID_EMULATION:
+            return
+        if Time.get_ticks_msec() - last_touch_msec < 700 or joystick_touch_id != -1 or look_touch_id != -1:
+            return
         if event.button_index == MOUSE_BUTTON_LEFT:
-            if Time.get_ticks_msec() - last_touch_msec < 300 or joystick_touch_id != -1 or look_touch_id != -1:
-                return
             if event.pressed:
                 mouse_left_down = true
                 mouse_left_start = event.position
@@ -2694,6 +2826,10 @@ func _unhandled_input(event: InputEvent) -> void:
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             camera.fov = clampf(camera.fov + 2.0, 60.0, 88.0)
     elif event is InputEventMouseMotion:
+        if event.device == InputEvent.DEVICE_ID_EMULATION:
+            return
+        if Time.get_ticks_msec() - last_touch_msec < 700 or joystick_touch_id != -1 or look_touch_id != -1:
+            return
         if dragging:
             _apply_look(event.relative)
         elif mouse_left_down and mouse_left_start.distance_to(event.position) >= 12.0:
