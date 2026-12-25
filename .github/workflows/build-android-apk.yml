@@ -1,4 +1,4 @@
-name: Build Android APK & Windows EXE (Godot 4.4)
+name: Build Android APK, Windows EXE & macOS App (Godot 4.4)
 
 on:
   push:
@@ -8,15 +8,16 @@ on:
 permissions:
   contents: write
 
-jobs:
-  build-releases:
-    runs-on: ubuntu-latest
-    env:
-      GODOT_VERSION: "4.4-stable"
-      GODOT_TEMPLATE_DIR: "4.4.stable"
-      APK_NAME: "AnesthesiaSimulator3D-v3.3-android-arm64.apk"
-      WIN_EXE_NAME: "AnesthesiaSimulator3D-v3.3-windows-x64.exe"
+env:
+  GODOT_VERSION: "4.4-stable"
+  GODOT_TEMPLATE_DIR: "4.4.stable"
+  APK_NAME: "AnesthesiaSimulator3D-v3.3-android-arm64.apk"
+  WIN_EXE_NAME: "AnesthesiaSimulator3D-v3.3-windows-x64.exe"
+  MAC_ZIP_NAME: "AnesthesiaSimulator3D-v3.3-macos-universal.zip"
 
+jobs:
+  build-android-windows:
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -39,13 +40,10 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/templates_raw
           mv /tmp/templates_raw/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_raw
-          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/" | head -n 20
 
       - name: Configure Android SDK, JDK & Debug Keystore
         run: |
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "Using Android SDK: ${SDK_DIR}"
-          echo "Using JAVA_HOME: ${JAVA_HOME}"
           KEYSTORE="$HOME/.android/debug.keystore"
           mkdir -p "$HOME/.android"
           if [ ! -f "$KEYSTORE" ]; then
@@ -65,7 +63,6 @@ jobs:
               f.write(f'export/android/debug_keystore = "{ks}"\n')
               f.write('export/android/debug_keystore_user = "androiddebugkey"\n')
               f.write('export/android/debug_keystore_pass = "android"\n')
-          print(open(cfg_path).read())
           PY
 
       - name: Import Project & Export Android APK + Windows EXE
@@ -76,20 +73,68 @@ jobs:
           "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "Windows Desktop" "../build/${WIN_EXE_NAME}"
           ls -lh "build/${APK_NAME}" "build/${WIN_EXE_NAME}"
 
-      - name: Upload Build Artifacts
+      - name: Upload Android & Windows Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: AnesthesiaSimulator3D-Builds
+          name: build-android-windows
           path: |
             build/${{ env.APK_NAME }}
             build/${{ env.WIN_EXE_NAME }}
 
-      - name: Publish Latest Android APK & Windows EXE Release
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.4 (macOS) & Export Templates
+        run: |
+          mkdir -p "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}" /tmp/godot_app
+          curl -fsSL -o /tmp/godot_macos.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_macos.universal.zip"
+          unzip -q /tmp/godot_macos.zip -d /tmp/godot_app
+          GODOT_BIN="/tmp/godot_app/Godot.app/Contents/MacOS/Godot"
+          chmod +x "$GODOT_BIN"
+          echo "GODOT_BIN=${GODOT_BIN}" >> "$GITHUB_ENV"
+
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates_raw
+          mv /tmp/templates_raw/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}/"
+          rm -rf /tmp/godot_macos.zip /tmp/templates.tpz /tmp/templates_raw
+
+      - name: Import Project, Export macOS Universal App & Ad-Hoc Sign
+        run: |
+          mkdir -p build
+          "$GODOT_BIN" --headless --path AnesthesiaSimulator3D_Godot --import || true
+          "$GODOT_BIN" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "macOS" "../build/AnesthesiaSimulator3D.app"
+          lipo -info "build/AnesthesiaSimulator3D.app/Contents/MacOS/AnesthesiaSimulator3D" || file "build/AnesthesiaSimulator3D.app/Contents/MacOS/"*
+          codesign --force --deep --sign - "build/AnesthesiaSimulator3D.app"
+          codesign --verify --deep --strict --verbose=2 "build/AnesthesiaSimulator3D.app"
+          ditto -c -k --sequesterRsrc --keepParent "build/AnesthesiaSimulator3D.app" "build/${MAC_ZIP_NAME}"
+          ls -lh "build/${MAC_ZIP_NAME}"
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-macos
+          path: build/${{ env.MAC_ZIP_NAME }}
+
+  publish-release:
+    needs: [ build-android-windows, build-macos ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Build Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List Release Assets
+        run: ls -lh dist/
+
+      - name: Publish Latest Multi-Platform Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-android
-          name: "Anestezi Simülatörü 3D — v3.3 (Android APK & Windows EXE)"
-          files: |
-            build/${{ env.APK_NAME }}
-            build/${{ env.WIN_EXE_NAME }}
+          name: "Anestezi Simülatörü 3D — v3.3 (Android, Windows & macOS)"
+          files: dist/*
           make_latest: true

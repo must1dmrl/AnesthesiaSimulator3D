@@ -423,7 +423,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
     if key_ev.keycode == KEY_F9:
         debug_collisions = not debug_collisions
         _set_debug_collisions(debug_collisions)
-    elif key_ev.keycode == KEY_F11:
+    elif key_ev.keycode == KEY_F11 or (key_ev.meta_pressed and key_ev.keycode == KEY_F):
         var mode := DisplayServer.window_get_mode()
         DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
     elif not _any_overlay_open() and (interaction_panel == null or not interaction_panel.visible):

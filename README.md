@@ -8,10 +8,11 @@
 [![Godot](https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godot-engine&logoColor=white)](https://godotengine.org/)
 [![Android APK](https://img.shields.io/badge/Android-arm64--v8a%20APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)
 [![Windows EXE](https://img.shields.io/badge/Windows-64--bit%20EXE-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe)
-[![Klinik Vaka](https://img.shields.io/badge/Klinik%20Vaka-5%20Senaryo-0ea5e9?style=for-the-badge)](#-5-klasik-anestezi-staj-vakası)
+[![macOS Universal](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2B%20Intel-111827?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip)
 
-[📱 Android APK İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
-[💻 Windows EXE İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) •
+[📱 Android APK](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
+[💻 Windows EXE](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) •
+[🍎 macOS App](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) •
 [🎬 60s Tanıtım Videosu](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4) •
 [📸 Ekran Görüntüleri](#-ekran-görüntüleri) •
 [📋 Değişiklik Geçmişi](#-değişiklik-geçmişi-changelog)
@@ -38,12 +39,13 @@
 
 ## 📥 İndirme ve Kurulum (İndirecek Kişinin Bilmesi Gerekenler)
 
-Her iki sürüm de **tek dosya** halindedir; **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrimdışı** çalışır.
+Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrimdışı** çalışır.
 
 | Platform | Direkt İndirme (v3.3) | Kurulum |
 | :--- | :--- | :--- |
 | **📱 Android (Telefon / Tablet)** | [**AnesthesiaSimulator3D-v3.3-android-arm64.apk**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) | İndirip dokunarak kur (`arm64-v8a`, Android 8.0+) |
 | **💻 Windows PC (64-bit)** | [**AnesthesiaSimulator3D-v3.3-windows-x64.exe**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) | Kurulum gerekmez — doğrudan çift tıklayıp çalıştır |
+| **🍎 macOS (Apple Silicon M1–M4 + Intel)** | [**AnesthesiaSimulator3D-v3.3-macos-universal.zip**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) | ZIP'i aç, `AnesthesiaSimulator3D.app` dosyasını çalıştır |
 
 *(Tüm sürüm dosyaları için: [GitHub Releases Sayfası](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android))*
 
@@ -56,6 +58,16 @@ Her iki sürüm de **tek dosya** halindedir; **Godot veya ek program kurulumu ge
 1. Yukarıdaki tek parça `.exe` dosyasını bilgisayarına indir (tüm 3D modeller ve veriler `.exe` içine gömülüdür, yanında başka dosya gerekmez).
 2. Dosyaya çift tıkla. Bağımsız/ücretsiz eğitim uygulaması olduğu için Windows Defender SmartScreen *"Windows kişisel bilgisayarınızı korudu"* ekranı çıkarırsa → **"Ek bilgi (More info)" → "Yine de çalıştır (Run anyway)"** seçeneğine tıkla.
 3. Tam ekran için oyun içinde **`F11`** tuşuna basabilirsin.
+
+### 🍎 macOS (MacBook / iMac) Çalıştırma Adımları (Godot Gerekmez!)
+1. `AnesthesiaSimulator3D-v3.3-macos-universal.zip` dosyasını indir ve çift tıklayarak aç (`AnesthesiaSimulator3D.app` çıkacaktır — **Apple Silicon M1/M2/M3/M4** ve **Intel** Mac'lerin ikisinde de yerel çalışır).
+2. Uygulama App Store dışından indirildiği ve ücretli Apple geliştirici sertifikasıyla imzalanmadığı için macOS ilk açılışta güvenlik uyarısı verir. Açmak için:
+   - **Yöntem 1 (Ayarlar):** Uygulamayı açmayı dene → uyarıyı kapat → **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında en altta **"Yine de Aç (Open Anyway)"** düğmesine tıkla.
+   - **Yöntem 2 (Tek satır Terminal):** Uygulama `İndirilenler` klasöründeyse Terminal'de şu komutu çalıştırıp doğrudan çift tıklayabilirsin:
+     ```bash
+     xattr -cr ~/Downloads/AnesthesiaSimulator3D.app
+     ```
+3. Tam ekran için **`Cmd + F`** (veya pencere yeşil düğmesi) kullanabilirsin.
 
 ### ℹ️ İndirmeden Önce Bilmen Gerekenler
 - **İnternet / Üyelik:** Gerekmez — tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz.
@@ -110,13 +122,13 @@ Simülatörün gerçek 3D modelleriyle hazırlanmış 60 saniyelik sinematik tan
 
 ## 🎮 Kontroller
 
-| **Eylem** | **Mobil (Dokunmatik)** | **Bilgisayar (PC — Windows `.exe`)** |
+| **Eylem** | **Mobil (Dokunmatik)** | **Bilgisayar (Windows `.exe` / macOS `.app`)** |
 | :--- | :--- | :--- |
 | **Hareket Etme** | Sol alt sanal joystick | `W` `A` `S` `D` veya Ok tuşları |
-| **Etrafa Bakma** | Ekranın sağ tarafını sürükle | Sol veya sağ tık basılı sürükle |
+| **Etrafa Bakma** | Ekranın sağ tarafını sürükle | Sol veya sağ tık basılı sürükle (Trackpad uyumlu) |
 | **Cihaz / Hasta Etkileşimi** | Yaklaş ve nesneye dokun | Nesneye tıkla veya `E` |
 | **Kamera Değiştir (1./3. Şahıs)** | Üst çubuk `👁 1. ŞAHIS / 🪑 3. ŞAHIS` | `V` veya üst çubuk düğmesi |
-| **Görevler / Monitör / Tam Ekran** | Üst çubuk `📋 GÖREVLER` • `🖥 MONİTÖR` • `☰ MENÜ` | `G` (Görevler) • `M` (Monitör) • `F11` (Tam Ekran) • `Esc` |
+| **Görevler / Monitör / Tam Ekran** | Üst çubuk `📋 GÖREVLER` • `🖥 MONİTÖR` • `☰ MENÜ` | `G` (Görevler) • `M` (Monitör) • `F11` / `Cmd+F` (Tam Ekran) • `Esc` |
 
 ---
 
@@ -132,7 +144,7 @@ AnesthesiaSimulator3D/
 │   └── Assets/Models/             # Optimize edilmiş PBR ameliyathane, hasta, cihaz ve tabure modelleri
 ├── docs/screenshots/              # GitHub README ekran görüntüleri
 ├── promo_video/                   # Three.js tabanlı 60 sn tanıtım videosu üretim stüdyosu
-├── .github/workflows/             # Otomatik Godot 4.4 Android APK & Windows EXE derleme akışı
+├── .github/workflows/             # Otomatik Godot 4.4 Android APK, Windows EXE & macOS App CI
 ├── CHANGELOG.md                   # Tüm sürümlerin ayrıntılı değişiklik günlüğü
 └── README.md
 ```
@@ -144,7 +156,7 @@ AnesthesiaSimulator3D/
 Tüm sürümlerin tam dökümü için [`CHANGELOG.md`](./CHANGELOG.md) dosyasına da göz atabilirsin.
 
 ### 🟢 v3.3 (Güncel Sürüm — 25 Aralık 2026)
-- **Tek Parça Windows `.exe` Desteği:** Godot kurulumu gerektirmeyen, tüm kaynakları içine gömülü tek parça 64-bit Windows `.exe` sürümü ve bilgisayar klavye/fare kısayolları (`WASD`, sol/sağ sürükle bakış, `E`, `V`, `M`, `G`, `F11`) eklendi.
+- **Windows `.exe` & macOS Universal `.app` Desteği:** Godot kurulumu gerektirmeyen tek parça 64-bit Windows `.exe` ve Apple Silicon (M1–M4) + Intel uyumlu macOS Universal uygulaması + bilgisayar/trackpad kısayolları (`WASD`, sol/sağ sürükle bakış, `E`, `V`, `M`, `G`, `F11` / `Cmd+F`) eklendi.
 - **Menü Alt Kesilme Düzeltmeleri:** Alt HUD görev kartı yukarı doğru genişleyecek şekilde düzeltildi; `PreopPanel`, `DrugStation`, `VentilatorPanel`, `EmergencePanel`, `CaseFileOverlay`, `UltrasoundBlockLab` ve etkileşim pencereleri kaydırılabilir (`ScrollContainer`) + alt boşluklu hale getirildi.
 - **Hasta / Ekipman Kontrolünde Başa Atma Düzeltildi:** Ön değerlendirme ve ekipman kontrolünde madde işaretlendiğinde artık arka plandaki Hasta Dosyası öne atlamıyor ve liste kaydırma konumu korunuyor.
 - **Daha Dinamik Canlı USG:** 4 kareli Rayleigh benek (speckle) animasyonu, nabız ve solunuma senkron doku salınımı, Renkli Doppler + altta akan trifazik **PW-Doppler spektral dalga bandı**, posterior akustik güçlenme, kemik gölgesi, dinamik Fasya İliaka çadırlaşması (tenting), halkalı Donut yayılımı ve üst çubukta **Derinlik (3.5/4.5/6.0 cm)** + **❄ Dondur** kontrolleri eklendi.
