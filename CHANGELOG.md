@@ -7,6 +7,7 @@
 ## [v3.3] — 2026-12-25
 
 ### Eklenenler
+- **Tek Parça Windows `.exe` (`x86_64`) & PC Kontrolleri:** Godot kurulumu gerektirmeyen, `.pck` gömülü tek dosya Windows çalıştırılabilir sürümü + laptop dostu sol/sağ sürükle bakış ve `E` (etkileşim), `V` (kamera), `M` (monitör), `G` (görevler), `F11` (tam ekran) kısayolları.
 - **Dinamik Canlı USG Motoru:** 4 kareli animasyonlu Rayleigh benek (speckle) dokusu, canlı tarama çizgisi, hastanın nabız (`heart_rate`) ve solunum hızına (`respiratory_rate`) senkronize doku salınımı.
 - **PW-Doppler & Akustik Detaylar:** Renkli Doppler aktifken ekranın altında akan trifazik femoral arter PW-Doppler spektral dalga şeridi, posterior akustik güçlenme ve derin femur korteksi + akustik gölge.
 - **USG Kontrolleri:** Üst çubuğa **Derinlik (`3.5 / 4.5 / 6.0 cm`)** ve **❄ Dondur / ▶ Canlı** düğmeleri, iğne ilerletmede dinamik Fasya İliaka çadırlaşması (tenting) ve halkalı anekoik Donut yayılımı eklendi.

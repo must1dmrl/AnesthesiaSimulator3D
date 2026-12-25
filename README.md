@@ -7,13 +7,13 @@
 [![Sürüm](https://img.shields.io/badge/S%C3%BCr%C3%BCm-v3.3-10b981?style=for-the-badge)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android)
 [![Godot](https://img.shields.io/badge/Godot-4.4-478cbf?style=for-the-badge&logo=godot-engine&logoColor=white)](https://godotengine.org/)
 [![Android APK](https://img.shields.io/badge/Android-arm64--v8a%20APK-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)
+[![Windows EXE](https://img.shields.io/badge/Windows-64--bit%20EXE-0078d4?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe)
 [![Klinik Vaka](https://img.shields.io/badge/Klinik%20Vaka-5%20Senaryo-0ea5e9?style=for-the-badge)](#-5-klasik-anestezi-staj-vakası)
-[![Dil](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-e11d48?style=for-the-badge)](#)
 
-[📥 Android APK İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
+[📱 Android APK İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) •
+[💻 Windows EXE İndir (v3.3)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) •
 [🎬 60s Tanıtım Videosu](https://github.com/must1dmrl/AnesthesiaSimulator3D/raw/promo-media/Anestezi_Simulatoru_3D_Tanitim_60s.mp4) •
 [📸 Ekran Görüntüleri](#-ekran-görüntüleri) •
-[🩺 Klinik Vakalar](#-5-klasik-anestezi-staj-vakası) •
 [📋 Değişiklik Geçmişi](#-değişiklik-geçmişi-changelog)
 
 <br/>
@@ -38,36 +38,30 @@
 
 ## 📥 İndirme ve Kurulum (İndirecek Kişinin Bilmesi Gerekenler)
 
-### 1) Android Telefona / Tablete Kurulum (Önerilen)
+Her iki sürüm de **tek dosya** halindedir; **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrimdışı** çalışır.
 
-En güncel sürümü aşağıdaki doğrudan bağlantıdan indirebilirsin:
+| Platform | Direkt İndirme (v3.3) | Kurulum |
+| :--- | :--- | :--- |
+| **📱 Android (Telefon / Tablet)** | [**AnesthesiaSimulator3D-v3.3-android-arm64.apk**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) | İndirip dokunarak kur (`arm64-v8a`, Android 8.0+) |
+| **💻 Windows PC (64-bit)** | [**AnesthesiaSimulator3D-v3.3-windows-x64.exe**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) | Kurulum gerekmez — doğrudan çift tıklayıp çalıştır |
 
-> ### 👉 **[AnesthesiaSimulator3D-v3.3-android-arm64.apk İndir (~44 MB)](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk)**
-> *(Tüm sürüm dosyaları için: [GitHub Releases Sayfası](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android))*
+*(Tüm sürüm dosyaları için: [GitHub Releases Sayfası](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android))*
 
-**Adım adım kurulum:**
-1. Yukarıdaki bağlantıdan `.apk` dosyasını telefonuna indir.
-2. İndirilen dosyaya dokun. Uygulama Google Play dışından kurulduğu için Android standart güvenlik uyarısı gösterecektir → **Ayarlar → "Bu kaynaktan izin ver / Bilinmeyen uygulamalara izin ver"** seçeneğini aç.
-3. **Yükle** düğmesine dokun ve uygulamayı başlat.
+### 📱 Android Kurulum Adımları
+1. Yukarıdaki `.apk` dosyasını telefonuna indir ve aç.
+2. Google Play dışından kurulan bağımsız bir eğitim uygulaması olduğu için Android standart güvenlik uyarısı gösterecektir → **Ayarlar → "Bu kaynaktan izin ver / Bilinmeyen uygulamalara izin ver"** seçeneğini aç.
+3. **Yükle** düğmesine dokun ve yatay (**Landscape**) ekranda başlat.
 
-| Özellik | Bilgi |
-| :--- | :--- |
-| **Desteklenen Cihazlar** | 64-bit Android telefon ve tabletler (`arm64-v8a`, Android 8.0 ve üzeri) |
-| **Dosya Boyutu** | ~44 MB |
-| **İnternet / Üyelik** | **Gerekmez** — tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz |
-| **Ekran Yönü** | Yatay (**Landscape**) kullanım içindir |
-| **Telefon Yazı & Menü Boyutu** | Küçük veya büyük ekranlara göre oyun içindeki **`☰ MENÜ → Arayüz Boyutu (%90 / %100 / %115 / %128)`** ayarından tek dokunuşla büyütüp küçültebilirsin |
-| **İlk Defa Açanlar İçin** | İlk açılışta kısa **Hoş Geldin Rehberi** açılır; oyun içinde üst çubuktaki **`📋 GÖREVLER`** düğmesi o vakada sıradaki adımları canlı olarak gösterir |
+### 💻 Windows PC Çalıştırma Adımları (Godot Gerekmez!)
+1. Yukarıdaki tek parça `.exe` dosyasını bilgisayarına indir (tüm 3D modeller ve veriler `.exe` içine gömülüdür, yanında başka dosya gerekmez).
+2. Dosyaya çift tıkla. Bağımsız/ücretsiz eğitim uygulaması olduğu için Windows Defender SmartScreen *"Windows kişisel bilgisayarınızı korudu"* ekranı çıkarırsa → **"Ek bilgi (More info)" → "Yine de çalıştır (Run anyway)"** seçeneğine tıkla.
+3. Tam ekran için oyun içinde **`F11`** tuşuna basabilirsin.
 
-### 2) Bilgisayarda (Windows / Linux / macOS) Çalıştırma
-
-Kaynak koddan incelemek veya bilgisayarda çalıştırmak istersen:
-1. [Godot Engine 4.4 (Standard)](https://godotengine.org/download/) sürümünü indir.
-2. Bu repoyu klonla veya ZIP olarak indir:
-   ```bash
-   git clone https://github.com/must1dmrl/AnesthesiaSimulator3D.git
-   ```
-3. Godot 4.4 içinde `AnesthesiaSimulator3D_Godot/project.godot` dosyasını açıp **F5** ile çalıştır.
+### ℹ️ İndirmeden Önce Bilmen Gerekenler
+- **İnternet / Üyelik:** Gerekmez — tamamen çevrimdışı çalışır, hesap istemez, veri toplamaz.
+- **Telefon Yazı & Menü Boyutu:** Küçük veya büyük ekranlara göre oyun içindeki **`☰ MENÜ → Arayüz Boyutu (%90 / %100 / %115 / %128)`** ayarından tek dokunuşla büyütüp küçültebilirsin.
+- **İlk Defa Açanlar İçin:** İlk açılışta kısa **Hoş Geldin Rehberi** açılır; üst çubuktaki **`📋 GÖREVLER`** düğmesi o vakada sıradaki adımları canlı olarak gösterir.
+- **Kaynak Koddan Geliştirmek İçin:** İstersen [Godot Engine 4.4](https://godotengine.org/download/) ile `AnesthesiaSimulator3D_Godot/project.godot` dosyasını açıp düzenleyebilirsin.
 
 ---
 
@@ -116,13 +110,13 @@ Simülatörün gerçek 3D modelleriyle hazırlanmış 60 saniyelik sinematik tan
 
 ## 🎮 Kontroller
 
-| Eylem | Mobil (Dokunmatik) | Bilgisayar (PC) |
+| **Eylem** | **Mobil (Dokunmatik)** | **Bilgisayar (PC — Windows `.exe`)** |
 | :--- | :--- | :--- |
 | **Hareket Etme** | Sol alt sanal joystick | `W` `A` `S` `D` veya Ok tuşları |
-| **Etrafa Bakma** | Ekranın sağ tarafını sürükle | Fare ile bakış / sürükleme |
+| **Etrafa Bakma** | Ekranın sağ tarafını sürükle | Sol veya sağ tık basılı sürükle |
 | **Cihaz / Hasta Etkileşimi** | Yaklaş ve nesneye dokun | Nesneye tıkla veya `E` |
 | **Kamera Değiştir (1./3. Şahıs)** | Üst çubuk `👁 1. ŞAHIS / 🪑 3. ŞAHIS` | `V` veya üst çubuk düğmesi |
-| **Görev Listesi / Monitör / Menü** | Üst çubuk `📋 GÖREVLER` • `🖥 MONİTÖR` • `☰ MENÜ` | Üst çubuk düğmeleri / `Esc` |
+| **Görevler / Monitör / Tam Ekran** | Üst çubuk `📋 GÖREVLER` • `🖥 MONİTÖR` • `☰ MENÜ` | `G` (Görevler) • `M` (Monitör) • `F11` (Tam Ekran) • `Esc` |
 
 ---
 
@@ -138,7 +132,7 @@ AnesthesiaSimulator3D/
 │   └── Assets/Models/             # Optimize edilmiş PBR ameliyathane, hasta, cihaz ve tabure modelleri
 ├── docs/screenshots/              # GitHub README ekran görüntüleri
 ├── promo_video/                   # Three.js tabanlı 60 sn tanıtım videosu üretim stüdyosu
-├── .github/workflows/             # Otomatik Godot 4.4 Android APK derleme ve Release akışı
+├── .github/workflows/             # Otomatik Godot 4.4 Android APK & Windows EXE derleme akışı
 ├── CHANGELOG.md                   # Tüm sürümlerin ayrıntılı değişiklik günlüğü
 └── README.md
 ```
@@ -150,6 +144,7 @@ AnesthesiaSimulator3D/
 Tüm sürümlerin tam dökümü için [`CHANGELOG.md`](./CHANGELOG.md) dosyasına da göz atabilirsin.
 
 ### 🟢 v3.3 (Güncel Sürüm — 25 Aralık 2026)
+- **Tek Parça Windows `.exe` Desteği:** Godot kurulumu gerektirmeyen, tüm kaynakları içine gömülü tek parça 64-bit Windows `.exe` sürümü ve bilgisayar klavye/fare kısayolları (`WASD`, sol/sağ sürükle bakış, `E`, `V`, `M`, `G`, `F11`) eklendi.
 - **Menü Alt Kesilme Düzeltmeleri:** Alt HUD görev kartı yukarı doğru genişleyecek şekilde düzeltildi; `PreopPanel`, `DrugStation`, `VentilatorPanel`, `EmergencePanel`, `CaseFileOverlay`, `UltrasoundBlockLab` ve etkileşim pencereleri kaydırılabilir (`ScrollContainer`) + alt boşluklu hale getirildi.
 - **Hasta / Ekipman Kontrolünde Başa Atma Düzeltildi:** Ön değerlendirme ve ekipman kontrolünde madde işaretlendiğinde artık arka plandaki Hasta Dosyası öne atlamıyor ve liste kaydırma konumu korunuyor.
 - **Daha Dinamik Canlı USG:** 4 kareli Rayleigh benek (speckle) animasyonu, nabız ve solunuma senkron doku salınımı, Renkli Doppler + altta akan trifazik **PW-Doppler spektral dalga bandı**, posterior akustik güçlenme, kemik gölgesi, dinamik Fasya İliaka çadırlaşması (tenting), halkalı Donut yayılımı ve üst çubukta **Derinlik (3.5/4.5/6.0 cm)** + **❄ Dondur** kontrolleri eklendi.

@@ -1,4 +1,4 @@
-name: Build Android APK (Godot 4.4)
+name: Build Android APK & Windows EXE (Godot 4.4)
 
 on:
   push:
@@ -9,12 +9,13 @@ permissions:
   contents: write
 
 jobs:
-  build-android:
+  build-releases:
     runs-on: ubuntu-latest
     env:
       GODOT_VERSION: "4.4-stable"
       GODOT_TEMPLATE_DIR: "4.4.stable"
       APK_NAME: "AnesthesiaSimulator3D-v3.3-android-arm64.apk"
+      WIN_EXE_NAME: "AnesthesiaSimulator3D-v3.3-windows-x64.exe"
 
     steps:
       - name: Checkout repository
@@ -38,7 +39,7 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/templates_raw
           mv /tmp/templates_raw/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/"
           rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_raw
-          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/" | head -n 15
+          ls -lh "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/" | head -n 20
 
       - name: Configure Android SDK, JDK & Debug Keystore
         run: |
@@ -67,26 +68,28 @@ jobs:
           print(open(cfg_path).read())
           PY
 
-      - name: Import Project & Export Android APK
+      - name: Import Project & Export Android APK + Windows EXE
         run: |
           mkdir -p build
           "$HOME/.local/bin/godot" --headless --path AnesthesiaSimulator3D_Godot --import || true
           "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-debug "Android" "../build/${APK_NAME}"
-          ls -lh "build/${APK_NAME}"
+          "$HOME/.local/bin/godot" --headless --verbose --path AnesthesiaSimulator3D_Godot --export-release "Windows Desktop" "../build/${WIN_EXE_NAME}"
+          ls -lh "build/${APK_NAME}" "build/${WIN_EXE_NAME}"
 
-      - name: Upload APK Artifact
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: AnesthesiaSimulator3D-Android-APK
-          path: build/${{ env.APK_NAME }}
+          name: AnesthesiaSimulator3D-Builds
+          path: |
+            build/${{ env.APK_NAME }}
+            build/${{ env.WIN_EXE_NAME }}
 
-      - name: Publish Latest Android APK Release
+      - name: Publish Latest Android APK & Windows EXE Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-android
-          name: "Anestezi Simülatörü 3D — Android APK (Son Sürüm)"
-          body: |
-            Otomatik derlenen Android (`arm64-v8a`) kurulum dosyası (Godot 4.4).
-            İndirip Android telefon veya tabletine doğrudan kurabilirsin.
-          files: build/${{ env.APK_NAME }}
+          name: "Anestezi Simülatörü 3D — v3.3 (Android APK & Windows EXE)"
+          files: |
+            build/${{ env.APK_NAME }}
+            build/${{ env.WIN_EXE_NAME }}
           make_latest: true

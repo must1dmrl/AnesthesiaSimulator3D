@@ -417,9 +417,24 @@ func _on_monitor_updated(values: Dictionary) -> void:
     status_label.add_theme_color_override("font_color", Color("#ff8b78") if unstable else Color("#63e6aa"))
 
 func _unhandled_key_input(event: InputEvent) -> void:
-    if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F9:
+    if not (event is InputEventKey) or not event.pressed or event.echo:
+        return
+    var key_ev := event as InputEventKey
+    if key_ev.keycode == KEY_F9:
         debug_collisions = not debug_collisions
         _set_debug_collisions(debug_collisions)
+    elif key_ev.keycode == KEY_F11:
+        var mode := DisplayServer.window_get_mode()
+        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+    elif not _any_overlay_open() and (interaction_panel == null or not interaction_panel.visible):
+        if key_ev.keycode == KEY_V:
+            _toggle_camera_view_mode()
+        elif key_ev.keycode == KEY_E:
+            _pick_object(get_viewport().get_visible_rect().size * 0.5)
+        elif key_ev.keycode == KEY_M:
+            _open_monitor_fullscreen()
+        elif key_ev.keycode == KEY_G:
+            _open_checklist()
 
 # Draws every collision box (blue = solid, orange = interaction area) for finding invisible walls.
 func _set_debug_collisions(enabled: bool) -> void:
@@ -2678,8 +2693,11 @@ func _unhandled_input(event: InputEvent) -> void:
             camera.fov = clampf(camera.fov - 2.0, 60.0, 88.0)
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
             camera.fov = clampf(camera.fov + 2.0, 60.0, 88.0)
-    elif event is InputEventMouseMotion and dragging:
-        _apply_look(event.relative)
+    elif event is InputEventMouseMotion:
+        if dragging:
+            _apply_look(event.relative)
+        elif mouse_left_down and mouse_left_start.distance_to(event.position) >= 12.0:
+            _apply_look(event.relative)
 
 func _apply_look(relative_motion: Vector2) -> void:
     if player == null or camera_rig == null:
