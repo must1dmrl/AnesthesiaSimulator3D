@@ -45,7 +45,7 @@ Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrim
 | :--- | :--- | :--- |
 | **📱 Android (Telefon / Tablet)** | [**AnesthesiaSimulator3D-v3.3-android-arm64.apk**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-android-arm64.apk) | İndirip dokunarak kur (`arm64-v8a`, Android 8.0+) |
 | **💻 Windows PC (64-bit)** | [**AnesthesiaSimulator3D-v3.3-windows-x64.exe**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-windows-x64.exe) | Kurulum gerekmez — doğrudan çift tıklayıp çalıştır |
-| **🍎 macOS (Apple Silicon M1–M4 + Intel)** | [**AnesthesiaSimulator3D-v3.3-macos-universal.zip**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) | ZIP'i aç, `AnesthesiaSimulator3D.app` dosyasını çalıştır |
+| **🍎 macOS (Apple Silicon M1–M4 + Intel)** | [**AnesthesiaSimulator3D-v3.3-macos-universal.zip**](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/download/latest-android/AnesthesiaSimulator3D-v3.3-macos-universal.zip) | ZIP'i aç, `Anestezi Simülatörü 3D.app` dosyasını çalıştır |
 
 *(Tüm sürüm dosyaları için: [GitHub Releases Sayfası](https://github.com/must1dmrl/AnesthesiaSimulator3D/releases/tag/latest-android))*
 
@@ -60,12 +60,12 @@ Tüm sürümler **Godot veya ek program kurulumu gerektirmez** ve **%100 çevrim
 3. Tam ekran için oyun içinde **`F11`** tuşuna basabilirsin.
 
 ### 🍎 macOS (MacBook / iMac) Çalıştırma Adımları (Godot Gerekmez!)
-1. `AnesthesiaSimulator3D-v3.3-macos-universal.zip` dosyasını indir ve çift tıklayarak aç (`AnesthesiaSimulator3D.app` çıkacaktır — **Apple Silicon M1/M2/M3/M4** ve **Intel** Mac'lerin ikisinde de yerel çalışır).
+1. `AnesthesiaSimulator3D-v3.3-macos-universal.zip` (~72 MB) dosyasını indir ve çift tıklayarak aç (**`Anestezi Simülatörü 3D.app`** çıkacaktır — **Apple Silicon M1/M2/M3/M4** ve **Intel** Mac'lerin ikisinde de yerel çalışır).
 2. Uygulama App Store dışından indirildiği ve ücretli Apple geliştirici sertifikasıyla imzalanmadığı için macOS ilk açılışta güvenlik uyarısı verir. Açmak için:
    - **Yöntem 1 (Ayarlar):** Uygulamayı açmayı dene → uyarıyı kapat → **Sistem Ayarları → Gizlilik ve Güvenlik** sayfasında en altta **"Yine de Aç (Open Anyway)"** düğmesine tıkla.
    - **Yöntem 2 (Tek satır Terminal):** Uygulama `İndirilenler` klasöründeyse Terminal'de şu komutu çalıştırıp doğrudan çift tıklayabilirsin:
      ```bash
-     xattr -cr ~/Downloads/AnesthesiaSimulator3D.app
+     xattr -cr ~/Downloads/"Anestezi Simülatörü 3D.app"
      ```
 3. Tam ekran için **`Cmd + F`** (veya pencere yeşil düğmesi) kullanabilirsin.
 
