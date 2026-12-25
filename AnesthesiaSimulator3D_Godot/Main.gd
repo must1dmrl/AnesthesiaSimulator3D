@@ -89,14 +89,18 @@ var player: CharacterBody3D
 var joystick_base: Panel
 var joystick_knob: Panel
 var joystick_vector := Vector2.ZERO
+var has_joystick_touch := false
 var joystick_touch_id := -1
+var has_look_touch := false
 var look_touch_id := -1
 var look_last := Vector2.ZERO
 var look_start := Vector2.ZERO
+var look_moved := false
 var look_sensitivity := 0.004
 var mouse_left_down := false
 var mouse_left_start := Vector2.ZERO
-var last_touch_msec := -1000
+var touch_device_active := false
+var last_touch_msec := -10000
 var game_quality := 1
 var guided_hints := true
 var hints_toggle_btn: Button
@@ -1603,45 +1607,45 @@ func _build_touch_controls() -> void:
     joystick_base.anchor_top = 1.0
     joystick_base.anchor_right = 0.0
     joystick_base.anchor_bottom = 1.0
-    joystick_base.offset_left = 26.0
-    joystick_base.offset_top = -236.0
-    joystick_base.offset_right = 236.0
-    joystick_base.offset_bottom = -26.0
+    joystick_base.offset_left = 28.0
+    joystick_base.offset_top = -264.0
+    joystick_base.offset_right = 268.0
+    joystick_base.offset_bottom = -24.0
     joystick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var base_style := StyleBoxFlat.new()
-    base_style.bg_color = Color(0.05, 0.12, 0.17, 0.56)
-    base_style.set_corner_radius_all(105)
+    base_style.bg_color = Color(0.05, 0.12, 0.17, 0.58)
+    base_style.set_corner_radius_all(120)
     base_style.set_border_width_all(3)
-    base_style.border_color = Color(0.32, 0.86, 0.78, 0.62)
+    base_style.border_color = Color(0.32, 0.86, 0.78, 0.68)
     joystick_base.add_theme_stylebox_override("panel", base_style)
     hud.add_child(joystick_base)
 
     # Inner ring guide for tactile visual feedback
     var inner_ring := Panel.new()
     inner_ring.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    inner_ring.offset_left = -52.0
-    inner_ring.offset_top = -52.0
-    inner_ring.offset_right = 52.0
-    inner_ring.offset_bottom = 52.0
+    inner_ring.offset_left = -60.0
+    inner_ring.offset_top = -60.0
+    inner_ring.offset_right = 60.0
+    inner_ring.offset_bottom = 60.0
     inner_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var ring_style := StyleBoxFlat.new()
     ring_style.bg_color = Color(0.0, 0.0, 0.0, 0.0)
-    ring_style.set_corner_radius_all(52)
+    ring_style.set_corner_radius_all(60)
     ring_style.set_border_width_all(1)
-    ring_style.border_color = Color(0.65, 0.88, 0.90, 0.25)
+    ring_style.border_color = Color(0.65, 0.88, 0.90, 0.28)
     inner_ring.add_theme_stylebox_override("panel", ring_style)
     joystick_base.add_child(inner_ring)
 
     # Parent knob directly to joystick_base so screen rotations never detach it!
     joystick_knob = Panel.new()
     joystick_knob.name = "MoveJoystickKnob"
-    joystick_knob.size = Vector2(82.0, 82.0)
+    joystick_knob.size = Vector2(92.0, 92.0)
     joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
     var knob_style := StyleBoxFlat.new()
-    knob_style.bg_color = Color(0.42, 0.90, 0.82, 0.85)
-    knob_style.set_corner_radius_all(41)
+    knob_style.bg_color = Color(0.42, 0.90, 0.82, 0.88)
+    knob_style.set_corner_radius_all(46)
     knob_style.set_border_width_all(2)
-    knob_style.border_color = Color(0.92, 1.0, 0.98, 0.88)
+    knob_style.border_color = Color(0.92, 1.0, 0.98, 0.90)
     joystick_knob.add_theme_stylebox_override("panel", knob_style)
     joystick_base.add_child(joystick_knob)
     call_deferred("_center_joystick_knob")
@@ -1693,6 +1697,7 @@ func _update_portrait_guard() -> void:
     guard.visible = is_portrait
     if is_portrait:
         _reset_joystick()
+        has_look_touch = false
         look_touch_id = -1
         mouse_left_down = false
         dragging = false
@@ -1708,7 +1713,7 @@ func _update_joystick(touch_position: Vector2) -> void:
         return
     var base_center := joystick_base.global_position + joystick_base.size * 0.5
     var offset := touch_position - base_center
-    var radius := 74.0
+    var radius := 84.0
     if offset.length() > radius:
         offset = offset.normalized() * radius
     var norm := offset / radius
@@ -1720,6 +1725,7 @@ func _update_joystick(touch_position: Vector2) -> void:
 
 func _reset_joystick() -> void:
     joystick_vector = Vector2.ZERO
+    has_joystick_touch = false
     joystick_touch_id = -1
     _center_joystick_knob()
 
@@ -2727,89 +2733,115 @@ func _open_case_file() -> void:
     _bring_overlay_to_front(file_overlay)
     _refresh_stage_text()
 
+func _is_in_joystick_zone(pos: Vector2) -> bool:
+    if joystick_base != null:
+        var joy_rect := joystick_base.get_global_rect().grow(64.0)
+        if joy_rect.has_point(pos):
+            return true
+    var view_size := get_viewport().get_visible_rect().size
+    return pos.x < view_size.x * 0.36 and pos.y > view_size.y * 0.42
+
 func _input(event: InputEvent) -> void:
     if _any_overlay_open() or (interaction_panel != null and interaction_panel.visible):
         return
     # Process already-claimed multi-touch fingers BEFORE GUI so dragging across HUD never breaks or sticks!
     if event is InputEventScreenDrag:
-        if event.index == joystick_touch_id:
-            last_touch_msec = Time.get_ticks_msec()
-            mouse_left_down = false
-            dragging = false
+        touch_device_active = true
+        last_touch_msec = Time.get_ticks_msec()
+        mouse_left_down = false
+        dragging = false
+        if has_joystick_touch and event.index == joystick_touch_id:
             _update_joystick(event.position)
             get_viewport().set_input_as_handled()
-        elif event.index == look_touch_id:
-            last_touch_msec = Time.get_ticks_msec()
-            mouse_left_down = false
-            dragging = false
-            _apply_look(event.relative)
+        elif has_look_touch and event.index == look_touch_id:
+            # Never trust event.relative on Web multi-touch (can jump across fingers); compute strictly from look_last!
+            var touch_delta: Vector2 = event.position - look_last
             look_last = event.position
+            if look_start.distance_to(event.position) >= 14.0:
+                look_moved = true
+            if touch_delta.length() <= 120.0:
+                _apply_look(touch_delta)
             get_viewport().set_input_as_handled()
     elif event is InputEventScreenTouch and not event.pressed:
-        if event.index == joystick_touch_id:
-            last_touch_msec = Time.get_ticks_msec()
+        touch_device_active = true
+        last_touch_msec = Time.get_ticks_msec()
+        mouse_left_down = false
+        dragging = false
+        if has_joystick_touch and event.index == joystick_touch_id:
             _reset_joystick()
             get_viewport().set_input_as_handled()
-        elif event.index == look_touch_id:
-            last_touch_msec = Time.get_ticks_msec()
-            if look_start.distance_to(event.position) < 18.0:
+        elif has_look_touch and event.index == look_touch_id:
+            if not look_moved and look_start.distance_to(event.position) < 20.0:
                 _pick_object(event.position)
+            has_look_touch = false
             look_touch_id = -1
+            look_moved = false
             get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
     if _any_overlay_open() or (interaction_panel != null and interaction_panel.visible):
-        if joystick_touch_id != -1:
+        if has_joystick_touch:
             _reset_joystick()
+        has_look_touch = false
         look_touch_id = -1
+        look_moved = false
         mouse_left_down = false
         dragging = false
         return
     if event is InputEventScreenTouch:
+        touch_device_active = true
         last_touch_msec = Time.get_ticks_msec()
         mouse_left_down = false
         dragging = false
         if event.pressed:
-            var view_size := get_viewport().get_visible_rect().size
-            var in_joy_zone := false
-            if joystick_base != null:
-                var joy_rect := Rect2(joystick_base.global_position - Vector2(36.0, 36.0), joystick_base.size + Vector2(72.0, 72.0))
-                in_joy_zone = joy_rect.has_point(event.position)
-            if not in_joy_zone:
-                in_joy_zone = event.position.x < view_size.x * 0.34 and event.position.y > view_size.y * 0.45
-            if joystick_touch_id == -1 and in_joy_zone:
-                joystick_touch_id = event.index
-                _update_joystick(event.position)
+            var in_joy := _is_in_joystick_zone(event.position)
+            if in_joy:
+                # Touches inside the left joystick zone NEVER hijack camera look!
+                if not has_joystick_touch:
+                    has_joystick_touch = true
+                    joystick_touch_id = event.index
+                    _update_joystick(event.position)
                 get_viewport().set_input_as_handled()
-            elif look_touch_id == -1 and event.index != joystick_touch_id:
+            elif not has_look_touch and (not has_joystick_touch or event.index != joystick_touch_id):
+                has_look_touch = true
                 look_touch_id = event.index
                 look_last = event.position
                 look_start = event.position
+                look_moved = false
                 get_viewport().set_input_as_handled()
         else:
-            if event.index == joystick_touch_id:
+            if has_joystick_touch and event.index == joystick_touch_id:
                 _reset_joystick()
                 get_viewport().set_input_as_handled()
-            elif event.index == look_touch_id:
-                if look_start.distance_to(event.position) < 18.0:
+            elif has_look_touch and event.index == look_touch_id:
+                if not look_moved and look_start.distance_to(event.position) < 20.0:
                     _pick_object(event.position)
+                has_look_touch = false
                 look_touch_id = -1
+                look_moved = false
                 get_viewport().set_input_as_handled()
     elif event is InputEventScreenDrag:
+        touch_device_active = true
         last_touch_msec = Time.get_ticks_msec()
         mouse_left_down = false
         dragging = false
-        if event.index == joystick_touch_id:
+        if has_joystick_touch and event.index == joystick_touch_id:
             _update_joystick(event.position)
             get_viewport().set_input_as_handled()
-        elif event.index == look_touch_id:
-            _apply_look(event.relative)
+        elif has_look_touch and event.index == look_touch_id:
+            var touch_delta: Vector2 = event.position - look_last
             look_last = event.position
+            if look_start.distance_to(event.position) >= 14.0:
+                look_moved = true
+            if touch_delta.length() <= 120.0:
+                _apply_look(touch_delta)
             get_viewport().set_input_as_handled()
     elif event is InputEventMouseButton:
         if event.device == InputEvent.DEVICE_ID_EMULATION:
             return
-        if Time.get_ticks_msec() - last_touch_msec < 700 or joystick_touch_id != -1 or look_touch_id != -1:
+        if has_joystick_touch or has_look_touch:
+            return
+        if touch_device_active and Time.get_ticks_msec() - last_touch_msec < 3000:
             return
         if event.button_index == MOUSE_BUTTON_LEFT:
             if event.pressed:
@@ -2828,7 +2860,9 @@ func _unhandled_input(event: InputEvent) -> void:
     elif event is InputEventMouseMotion:
         if event.device == InputEvent.DEVICE_ID_EMULATION:
             return
-        if Time.get_ticks_msec() - last_touch_msec < 700 or joystick_touch_id != -1 or look_touch_id != -1:
+        if has_joystick_touch or has_look_touch:
+            return
+        if touch_device_active and Time.get_ticks_msec() - last_touch_msec < 3000:
             return
         if dragging:
             _apply_look(event.relative)
