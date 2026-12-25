@@ -15,6 +15,8 @@ const MonitorFullscreenScript = preload("res://UI/MonitorFullscreenOverlay.gd")
 const CaseSummaryScript = preload("res://UI/CaseSummaryOverlay.gd")
 const AudioManagerScript = preload("res://Core/AudioManager.gd")
 const PreopPanelScript = preload("res://UI/PreopPanel.gd")
+const GuideOverlayScript = preload("res://UI/GuideOverlay.gd")
+const ChecklistOverlayScript = preload("res://UI/ChecklistOverlay.gd")
 const DrugDataScript = preload("res://Core/DrugData.gd")
 const MODEL_MED_CABINET := "res://Assets/Models/Medication_Tray_Cabinet_opt.glb"
 
@@ -115,6 +117,11 @@ var emergence_panel: Control
 var monitor_overlay: Control
 var summary_overlay: Control
 var usg_overlay: Control
+var guide_overlay: Control
+var checklist_overlay: Control
+var pause_menu_overlay: Control
+var _overlay_top_z := 120
+var _pause_scale_buttons: Array[Button] = []
 var preop_state: Dictionary = {"airway": {}, "equipment": {}, "wrong": 0}
 var screen_viewports: Array = []
 var screen_timer := 0.0
@@ -273,6 +280,10 @@ func _ready() -> void:
         _set_debug_collisions(true)
     _build_camera()
     _update_stage()
+    if not bool(user_settings.get("onboarding_seen", false)):
+        user_settings["onboarding_seen"] = true
+        GameSettingsScript.save_settings(user_settings)
+        call_deferred("_open_welcome_guide")
 
 func _setup_lighting_and_environment() -> void:
     # Clinical IBL reflection sky + ACES tonemapping gives brushed steel, glass and epoxy floor natural highlights.
@@ -433,16 +444,409 @@ func _set_debug_collisions(enabled: bool) -> void:
         debug_box.material_override = material
         shape_node.add_child(debug_box)
 
-func _on_menu_pressed(button: Button) -> void:
-    var now := Time.get_ticks_msec() / 1000.0
-    if now < menu_confirm_until:
-        get_tree().change_scene_to_file("res://MainMenu.tscn")
+func _bring_overlay_to_front(overlay: Control) -> void:
+    if overlay == null or not is_instance_valid(overlay) or hud == null:
         return
-    menu_confirm_until = now + 3.0
-    button.text = "EMİN MİSİN? TEKRAR DOKUN"
-    await get_tree().create_timer(3.0).timeout
-    if is_instance_valid(button):
-        button.text = "☰  MENÜ"
+    if overlay.get_parent() == hud:
+        hud.move_child(overlay, hud.get_child_count() - 1)
+    _overlay_top_z += 1
+    overlay.z_index = _overlay_top_z
+    overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+
+func _on_menu_pressed(_button: Button = null) -> void:
+    AudioManagerScript.play_event("click")
+    _open_pause_menu()
+
+func _open_pause_menu() -> void:
+    if pause_menu_overlay == null or not is_instance_valid(pause_menu_overlay):
+        _build_pause_menu()
+    _refresh_pause_menu_ui()
+    pause_menu_overlay.visible = true
+    _bring_overlay_to_front(pause_menu_overlay)
+
+func _build_pause_menu() -> void:
+    pause_menu_overlay = Control.new()
+    pause_menu_overlay.name = "InGamePauseMenu"
+    pause_menu_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    pause_menu_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    pause_menu_overlay.visible = false
+    hud.add_child(pause_menu_overlay)
+
+    var scrim := ColorRect.new()
+    scrim.color = Color(0.01, 0.025, 0.04, 0.78)
+    scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+    pause_menu_overlay.add_child(scrim)
+
+    var card := PanelContainer.new()
+    card.anchor_left = 0.14
+    card.anchor_right = 0.86
+    card.anchor_top = 0.06
+    card.anchor_bottom = 0.94
+    var st := StyleBoxFlat.new()
+    st.bg_color = Color(0.03, 0.065, 0.09, 0.98)
+    st.border_color = Color("#4cf0b0")
+    st.set_border_width_all(2)
+    st.set_corner_radius_all(16)
+    st.content_margin_left = 20
+    st.content_margin_right = 20
+    st.content_margin_top = 16
+    st.content_margin_bottom = 16
+    card.add_theme_stylebox_override("panel", st)
+    pause_menu_overlay.add_child(card)
+
+    var scroll := ScrollContainer.new()
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    card.add_child(scroll)
+
+    var col := VBoxContainer.new()
+    col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    col.add_theme_constant_override("separation", 10)
+    scroll.add_child(col)
+
+    var head := HBoxContainer.new()
+    col.add_child(head)
+    var title := Label.new()
+    title.text = "☰  OYUN MENÜSÜ VE HIZLI AYARLAR"
+    title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    title.add_theme_font_size_override("font_size", 20)
+    title.add_theme_color_override("font_color", Color("#edf6f8"))
+    head.add_child(title)
+    var resume_btn := Button.new()
+    resume_btn.text = "▶  DEVAM ET"
+    resume_btn.custom_minimum_size = Vector2(140, 42)
+    resume_btn.focus_mode = Control.FOCUS_NONE
+    resume_btn.add_theme_font_size_override("font_size", 15)
+    resume_btn.pressed.connect(func(): pause_menu_overlay.visible = false)
+    head.add_child(resume_btn)
+
+    col.add_child(HSeparator.new())
+
+    var quick_row := HBoxContainer.new()
+    quick_row.add_theme_constant_override("separation", 10)
+    col.add_child(quick_row)
+
+    var chk_btn := Button.new()
+    chk_btn.text = "📋  YAPILACAKLAR (GÖREVLER)"
+    chk_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    chk_btn.custom_minimum_size = Vector2(0, 48)
+    chk_btn.focus_mode = Control.FOCUS_NONE
+    chk_btn.add_theme_font_size_override("font_size", 15)
+    chk_btn.pressed.connect(func():
+        pause_menu_overlay.visible = false
+        _open_checklist())
+    quick_row.add_child(chk_btn)
+
+    var help_btn := Button.new()
+    help_btn.text = "❓  NASIL OYNANIR?"
+    help_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    help_btn.custom_minimum_size = Vector2(0, 48)
+    help_btn.focus_mode = Control.FOCUS_NONE
+    help_btn.add_theme_font_size_override("font_size", 15)
+    help_btn.pressed.connect(func():
+        pause_menu_overlay.visible = false
+        _open_how_to_play())
+    quick_row.add_child(help_btn)
+
+    var scale_hdr := Label.new()
+    scale_hdr.text = "🔠 ARAYÜZ & YAZI BOYUTU (TELEFON OPTİMİZASYONU)"
+    scale_hdr.add_theme_font_size_override("font_size", 13)
+    scale_hdr.add_theme_color_override("font_color", Color("#4cf0b0"))
+    col.add_child(scale_hdr)
+
+    var scale_row := HBoxContainer.new()
+    scale_row.add_theme_constant_override("separation", 8)
+    col.add_child(scale_row)
+    var sgroup := ButtonGroup.new()
+    _pause_scale_buttons.clear()
+    for preset in GameSettingsScript.UI_SCALE_PRESETS:
+        var p: Dictionary = preset
+        var sb := Button.new()
+        sb.text = str(p["label"])
+        sb.toggle_mode = true
+        sb.button_group = sgroup
+        sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        sb.custom_minimum_size = Vector2(0, 44)
+        sb.focus_mode = Control.FOCUS_NONE
+        sb.add_theme_font_size_override("font_size", 13)
+        sb.toggled.connect(func(pressed: bool):
+            if pressed:
+                var s := GameSettingsScript.load_settings()
+                s["ui_scale"] = float(p["value"])
+                GameSettingsScript.apply_settings(s, get_viewport())
+                GameSettingsScript.save_settings(s))
+        scale_row.add_child(sb)
+        _pause_scale_buttons.append(sb)
+
+    var hints_btn := Button.new()
+    hints_btn.name = "PauseHintsBtn"
+    hints_btn.custom_minimum_size = Vector2(0, 44)
+    hints_btn.focus_mode = Control.FOCUS_NONE
+    hints_btn.add_theme_font_size_override("font_size", 14)
+    hints_btn.pressed.connect(func():
+        _toggle_guided_hints()
+        _refresh_pause_menu_ui())
+    col.add_child(hints_btn)
+
+    col.add_child(HSeparator.new())
+
+    var nav_row := HBoxContainer.new()
+    nav_row.add_theme_constant_override("separation", 10)
+    col.add_child(nav_row)
+
+    var restart_btn := Button.new()
+    restart_btn.text = "🔄  VAKAYI YENİDEN BAŞLAT"
+    restart_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    restart_btn.custom_minimum_size = Vector2(0, 46)
+    restart_btn.focus_mode = Control.FOCUS_NONE
+    restart_btn.add_theme_font_size_override("font_size", 14)
+    restart_btn.pressed.connect(func():
+        pause_menu_overlay.visible = false
+        _restart_case())
+    nav_row.add_child(restart_btn)
+
+    var home_btn := Button.new()
+    home_btn.text = "🏠  ANA MENÜYE DÖN"
+    home_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    home_btn.custom_minimum_size = Vector2(0, 46)
+    home_btn.focus_mode = Control.FOCUS_NONE
+    home_btn.add_theme_font_size_override("font_size", 14)
+    home_btn.pressed.connect(_go_to_main_menu)
+    nav_row.add_child(home_btn)
+
+func _refresh_pause_menu_ui() -> void:
+    if pause_menu_overlay == null:
+        return
+    var hb := pause_menu_overlay.find_child("PauseHintsBtn", true, false) as Button
+    if hb != null:
+        hb.text = "💡  KLİNİK İPUÇLARI: AÇIK (Kapatmak için dokun)" if guided_hints else "💡  KLİNİK İPUÇLARI: KAPALI (Açmak için dokun)"
+    var s := GameSettingsScript.load_settings()
+    var cur_scale := float(s.get("ui_scale", 1.15))
+    var best_i := 2
+    var best_d := 99.0
+    for i in range(GameSettingsScript.UI_SCALE_PRESETS.size()):
+        var d := absf(float(GameSettingsScript.UI_SCALE_PRESETS[i]["value"]) - cur_scale)
+        if d < best_d:
+            best_d = d
+            best_i = i
+    for i in range(_pause_scale_buttons.size()):
+        _pause_scale_buttons[i].set_pressed_no_signal(i == best_i)
+
+func _ensure_guide_overlay() -> void:
+    if guide_overlay != null and is_instance_valid(guide_overlay):
+        return
+    guide_overlay = GuideOverlayScript.new()
+    guide_overlay.name = "GuideOverlay"
+    guide_overlay.connect("checklist_requested", _open_checklist)
+    hud.add_child(guide_overlay)
+
+func _open_welcome_guide() -> void:
+    _ensure_guide_overlay()
+    var info: Dictionary = CaseDataScript.get_case(case_id)
+    guide_overlay.call("open_welcome", str(info.get("title", "")))
+    _bring_overlay_to_front(guide_overlay)
+
+func _open_how_to_play() -> void:
+    _ensure_guide_overlay()
+    guide_overlay.call("open_how_to_play", true)
+    _bring_overlay_to_front(guide_overlay)
+
+func _open_checklist() -> void:
+    AudioManagerScript.play_event("click")
+    if checklist_overlay == null or not is_instance_valid(checklist_overlay):
+        checklist_overlay = ChecklistOverlayScript.new()
+        checklist_overlay.name = "ChecklistOverlay"
+        checklist_overlay.connect("quick_action_requested", _on_checklist_quick_action)
+        hud.add_child(checklist_overlay)
+    var info: Dictionary = CaseDataScript.get_case(case_id)
+    checklist_overlay.call("open_checklist", str(info.get("title", "Aktif Vaka")), _build_case_checklist())
+    _bring_overlay_to_front(checklist_overlay)
+
+func _on_checklist_quick_action(action_id: String) -> void:
+    match action_id:
+        "open_patient":
+            _open_equipment_screen("Hasta")
+        "open_file":
+            _open_case_file()
+        "open_preop":
+            _open_preop_panel()
+        "open_drugs":
+            _open_drug_station("prep")
+        "open_trolley":
+            _open_interaction("Malzeme arabası")
+        "open_procedure":
+            _on_procedure_button_pressed()
+        "open_vent":
+            _open_ventilator_panel()
+        "open_monitor":
+            _open_monitor_fullscreen()
+        "open_block":
+            _show_block_assessment()
+        "open_emergence":
+            _open_emergence_panel()
+        "advance":
+            _advance_stage()
+
+func _build_case_checklist() -> Array:
+    var tasks: Array = []
+    var checked := patient_check_states.count(true)
+    tasks.append({
+        "stage": "AŞAMA 1  •  PREOPERATİF DEĞERLENDİRME",
+        "title": "3'lü Hasta Kontrol Listesini İşaretle (%d/3)" % checked,
+        "hint": "Ameliyat masasındaki hastaya dokun → Kimlik, alerji ve açlık maddelerini işaretle.",
+        "done": checked >= 3,
+        "active": stage_index == 0,
+        "action_id": "open_patient",
+        "action_label": "🛏 Hastayı Aç",
+    })
+    tasks.append({
+        "stage": "AŞAMA 1  •  PREOPERATİF DEĞERLENDİRME",
+        "title": "Hasta Dosyasını Oku",
+        "hint": "Mayo masasındaki beyaz Hasta Dosyası'na dokunarak öykü ve laboratuvarı incele.",
+        "done": patient_file_opened,
+        "active": stage_index == 0,
+        "action_id": "open_file",
+        "action_label": "📄 Dosyayı Aç",
+    })
+    tasks.append({
+        "stage": "AŞAMA 1  •  PREOPERATİF DEĞERLENDİRME",
+        "title": "Ön Değerlendirme & Ekipman Kontrolünü Tamamla",
+        "hint": "Hasta dosyası içinden «Ön Değerlendirme» sekmesine girip havayolu ve cihaz kontrollerini bitir.",
+        "done": _preop_complete(),
+        "active": stage_index == 0,
+        "action_id": "open_preop",
+        "action_label": "✅ Ön Değ. Aç",
+    })
+
+    if case_id == "case_002":
+        tasks.append({
+            "stage": "AŞAMA 2  •  3D SPİNAL ANESTEZİ",
+            "title": "Spinal İlacı Hazırla (Bupivakain Spinal)",
+            "hint": "İlaç Dolabı'ndan Bupivakain %0,5 (2–3 mL) şırıngasını çek.",
+            "done": _has_syringe_of(["bupivacaine_spinal"]),
+            "active": stage_index >= 1,
+            "action_id": "open_drugs",
+            "action_label": "💊 İlaç Dolabı",
+        })
+        tasks.append({
+            "stage": "AŞAMA 2  •  3D SPİNAL ANESTEZİ",
+            "title": "3D Spinal Anestezi Uygulamasını Tamamla",
+            "hint": "Hastaya dokun → 3D Lomber Omurga ekranında L3–L4'ten BOS akışını yakalayıp ilacı ver.",
+            "done": spinal_done,
+            "active": stage_index >= 1,
+            "action_id": "open_procedure",
+            "action_label": "💉 3D Spinal Aç",
+        })
+        tasks.append({
+            "stage": "AŞAMA 3  •  BLOK & HEMODİNAMİ TAKİBİ",
+            "title": "Blok Seviyesini Değerlendir ve Monitörü İncele",
+            "hint": "Soğuk testiyle T10 seviyesini doğrula, monitörü kontrol et (tansiyon düşerse IV sıvı / efedrin ver).",
+            "done": block_assessed and monitor_inspected,
+            "active": stage_index >= 2,
+            "action_id": "open_monitor" if block_assessed else "open_block",
+            "action_label": "🖥 Monitör Aç" if block_assessed else "❄ Blok Testi",
+        })
+    elif case_id == "case_005":
+        tasks.append({
+            "stage": "AŞAMA 2  •  USG FEMORAL SİNİR BLOĞU",
+            "title": "Perinöral Lokal Anestezik Hazırla (Bupivakain %0,25)",
+            "hint": "İlaç Dolabı'ndan Bupivakain %0,25 (15–20 mL) hazırla (DİKKAT: IV verme!).",
+            "done": _has_syringe_of(["bupivacaine_block"]),
+            "active": stage_index >= 1,
+            "action_id": "open_drugs",
+            "action_label": "💊 İlaç Dolabı",
+        })
+        tasks.append({
+            "stage": "AŞAMA 2  •  USG FEMORAL SİNİR BLOĞU",
+            "title": "Canlı USG Eşliğinde Femoral Bloğu Uygula",
+            "hint": "USG Cihazı'na dokun → Renkli Doppler & ven kompresyonu yap, iğneyi in-plane ilerlet, negatif aspirasyon sonrası Donut yayılımını izle.",
+            "done": usg_block_done,
+            "active": stage_index >= 1,
+            "action_id": "open_procedure",
+            "action_label": "📡 USG Bloğu Aç",
+        })
+        tasks.append({
+            "stage": "AŞAMA 3  •  DUYU & MONİTÖR KONTROLÜ",
+            "title": "Duyu Kontrolü (LAST Güvenliği) ve Monitörü Tamamla",
+            "hint": "Femoral dermatom duyu kontrolünü kaydet ve monitörü incele.",
+            "done": block_assessed and monitor_inspected,
+            "active": stage_index >= 2,
+            "action_id": "open_monitor" if block_assessed else "open_block",
+            "action_label": "🖥 Monitör Aç" if block_assessed else "❄ Duyu Testi",
+        })
+    else:
+        if case_id == "case_001":
+            tasks.append({
+                "stage": "AŞAMA 2  •  SPİNAL BLOK DEĞERLENDİRMESİ",
+                "title": "Yetersiz Spinal Bloğu Değerlendir",
+                "hint": "Aşağıdaki butona basıp blok seviyesini değerlendir ve genel anesteziye geçiş kararı ver.",
+                "done": block_assessed,
+                "active": stage_index >= 1,
+                "action_id": "open_block",
+                "action_label": "❄ Blok Testi",
+            })
+        var prep_stage := "AŞAMA 3  •  İNDÜKSİYON HAZIRLIĞI" if case_id == "case_001" else "AŞAMA 2  •  İNDÜKSİYON HAZIRLIĞI"
+        if case_id != "case_004":
+            tasks.append({
+                "stage": prep_stage,
+                "title": "Laringoskop ve Endotrakeal Tüpü Al",
+                "hint": "Malzeme Arabası'na dokunup Laringoskop ve ETT'yi envanterine ekle.",
+                "done": ("Laringoskop" in inventory_items) and ("Endotrakeal tüp" in inventory_items),
+                "active": stage_index >= (2 if case_id == "case_001" else 1),
+                "action_id": "open_trolley",
+                "action_label": "🧰 Malzeme Al",
+            })
+        var need_nmb := case_id != "case_004"
+        var drugs_ok := _has_syringe_of(["propofol", "etomidate", "ketamine"]) and (not need_nmb or _has_syringe_of(["rocuronium", "succinylcholine"]))
+        tasks.append({
+            "stage": prep_stage,
+            "title": "İndüksiyon İlaçlarını Hazırla" + (" (Propofol + Roküronyum)" if need_nmb else " (Propofol — LMA)"),
+            "hint": "İlaç Dolabı'ndan gerekli şırıngaları hazırla.",
+            "done": drugs_ok,
+            "active": stage_index >= (2 if case_id == "case_001" else 1),
+            "action_id": "open_drugs",
+            "action_label": "💊 İlaç Dolabı",
+        })
+        var aw_stage := "AŞAMA 4  •  3D HAVAYOLU & VENTİLATÖR" if case_id == "case_001" else "AŞAMA 3  •  3D HAVAYOLU & VENTİLATÖR"
+        tasks.append({
+            "stage": aw_stage,
+            "title": ("3D LMA Yerleştir ve 3 Nokta Oskültasyon Yap" if case_id == "case_004" else "3D Laringoskopi-Entübasyon ve Oskültasyon Yap"),
+            "hint": "Hastaya dokun → 3D Havayolu Laboratuvarı'nı aç, adım adım havayolunu güvene al.",
+            "done": airway_path_correct,
+            "active": _procedure_unlocked(),
+            "action_id": "open_procedure",
+            "action_label": "🫁 3D Havayolu",
+        })
+        tasks.append({
+            "stage": aw_stage,
+            "title": "Ventilatörü Bağla ve Sevofluran İdamesini Başlat",
+            "hint": "Anestezi Cihazı ekranını aç → Devreyi bağla, ventilatörü aç ve Sevofluran'ı %2–3 ayarla.",
+            "done": _machine_ventilating(),
+            "active": airway_path_correct,
+            "action_id": "open_vent",
+            "action_label": "💨 Ventilatör",
+        })
+        tasks.append({
+            "stage": "İNTRAOPERATİF TAKİP & UYANDIRMA",
+            "title": "Tam Ekran Canlı Monitörü Kontrol Et",
+            "hint": "Üstteki «🖥 MONİTÖR» tuşuyla vitalleri (HR, SpO₂, NIBP, EtCO₂) incele.",
+            "done": monitor_inspected,
+            "active": _machine_ventilating(),
+            "action_id": "open_monitor",
+            "action_label": "🖥 Monitör Aç",
+        })
+        tasks.append({
+            "stage": "İNTRAOPERATİF TAKİP & UYANDIRMA",
+            "title": "Hastayı Güvenle Uyandır ve Ekstübe Et / LMA Çıkar",
+            "hint": "Son aşamada gazı kes (%100 O₂), gerekirse Sugammadeks/Neostigmin ile TOF ≥ %90 yap ve ekstübe et.",
+            "done": extubation_done,
+            "active": _is_emergence_stage(),
+            "action_id": "open_emergence",
+            "action_label": "🌅 Uyandırma",
+        })
+
+    return tasks
 
 func _on_simulation_event(message: String) -> void:
     if is_instance_valid(selected_label):
@@ -1217,7 +1621,10 @@ func _any_overlay_open() -> bool:
         or (preop_panel != null and is_instance_valid(preop_panel) and preop_panel.visible) \
         or (emergence_panel != null and is_instance_valid(emergence_panel) and emergence_panel.visible) \
         or (monitor_overlay != null and is_instance_valid(monitor_overlay) and monitor_overlay.visible) \
-        or (summary_overlay != null and is_instance_valid(summary_overlay) and summary_overlay.visible)
+        or (summary_overlay != null and is_instance_valid(summary_overlay) and summary_overlay.visible) \
+        or (guide_overlay != null and is_instance_valid(guide_overlay) and guide_overlay.visible) \
+        or (checklist_overlay != null and is_instance_valid(checklist_overlay) and checklist_overlay.visible) \
+        or (pause_menu_overlay != null and is_instance_valid(pause_menu_overlay) and pause_menu_overlay.visible)
 
 func _process_movement(delta: float) -> void:
     if player == null or _any_overlay_open():
@@ -1307,35 +1714,48 @@ func _build_hud() -> void:
     spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     top.add_child(spacer)
     status_label = Label.new()
-    status_label.text = "EĞİTİM MODU"
+    status_label.text = "EĞİTİM"
+    status_label.add_theme_font_size_override("font_size", 13)
     status_label.add_theme_color_override("font_color", Color("#63e6aa"))
     top.add_child(status_label)
+    var checklist_btn := Button.new()
+    checklist_btn.name = "ChecklistHUDButton"
+    checklist_btn.text = "📋 GÖREVLER"
+    checklist_btn.custom_minimum_size = Vector2(126, 38)
+    checklist_btn.focus_mode = Control.FOCUS_NONE
+    checklist_btn.add_theme_font_size_override("font_size", 14)
+    var chk_st := StyleBoxFlat.new()
+    chk_st.bg_color = Color(0.08, 0.30, 0.27, 0.96)
+    chk_st.border_color = Color("#4cf0b0")
+    chk_st.set_border_width_all(1)
+    chk_st.set_corner_radius_all(8)
+    checklist_btn.add_theme_stylebox_override("normal", chk_st)
+    checklist_btn.add_theme_color_override("font_color", Color.WHITE)
+    checklist_btn.pressed.connect(_open_checklist)
+    top.add_child(checklist_btn)
     camera_view_btn = Button.new()
     camera_view_btn.text = "🪑 3. ŞAHIS" if third_person_stool else "👁 1. ŞAHIS"
-    camera_view_btn.custom_minimum_size = Vector2(124, 36)
+    camera_view_btn.custom_minimum_size = Vector2(114, 38)
     camera_view_btn.focus_mode = Control.FOCUS_NONE
+    camera_view_btn.add_theme_font_size_override("font_size", 14)
     camera_view_btn.pressed.connect(_toggle_camera_view_mode)
     top.add_child(camera_view_btn)
     var mon_btn := Button.new()
     mon_btn.text = "🖥 MONİTÖR"
-    mon_btn.custom_minimum_size = Vector2(124, 36)
+    mon_btn.custom_minimum_size = Vector2(112, 38)
     mon_btn.focus_mode = Control.FOCUS_NONE
+    mon_btn.add_theme_font_size_override("font_size", 14)
     mon_btn.pressed.connect(_open_monitor_fullscreen)
     top.add_child(mon_btn)
-    hints_toggle_btn = Button.new()
-    hints_toggle_btn.text = "💡 İPUCU: AÇIK" if guided_hints else "💡 İPUCU: KAPALI"
-    hints_toggle_btn.custom_minimum_size = Vector2(142, 36)
-    hints_toggle_btn.focus_mode = Control.FOCUS_NONE
-    hints_toggle_btn.pressed.connect(_toggle_guided_hints)
-    top.add_child(hints_toggle_btn)
     var menu_button := Button.new()
-    menu_button.text = "☰  MENÜ"
-    menu_button.custom_minimum_size = Vector2(118, 36)
+    menu_button.text = "☰ MENÜ"
+    menu_button.custom_minimum_size = Vector2(102, 38)
     menu_button.focus_mode = Control.FOCUS_NONE
+    menu_button.add_theme_font_size_override("font_size", 14)
     menu_button.pressed.connect(_on_menu_pressed.bind(menu_button))
     top.add_child(menu_button)
     var vitals = HBoxContainer.new()
-    vitals.add_theme_constant_override("separation", 22)
+    vitals.add_theme_constant_override("separation", 18)
     col.add_child(vitals)
     hr_label = _make_vital(vitals, "HR  78")
     spo2_label = _make_vital(vitals, "SpO₂  98%")
@@ -1353,14 +1773,14 @@ func _build_hud() -> void:
     bottom_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     bottom.add_child(bottom_spacer)
     selected_label = Label.new()
-    selected_label.text = "Sol joystick: hareket • Sağ tarafı sürükle: bakış • Yaklaş ve dokun: etkileşim"
-    selected_label.add_theme_color_override("font_color", Color("#a9bdc8"))
-    selected_label.add_theme_font_size_override("font_size", 12)
+    selected_label.text = "Sol joystick: gez • Sağ tarafı sürükle: bak • Yaklaş ve dokun: etkileşim"
+    selected_label.add_theme_color_override("font_color", Color("#b8cdd8"))
+    selected_label.add_theme_font_size_override("font_size", 13)
     bottom.add_child(selected_label)
     inventory_label = Label.new()
     inventory_label.text = "ENVANTER: boş"
     inventory_label.add_theme_color_override("font_color", Color("#8ed9bd"))
-    inventory_label.add_theme_font_size_override("font_size", 11)
+    inventory_label.add_theme_font_size_override("font_size", 13)
     bottom.add_child(inventory_label)
 
     var reticle := Label.new()
@@ -1698,6 +2118,7 @@ func _refresh_stage_text() -> void:
 
 func _modal_actions_cleared() -> VBoxContainer:
     interaction_panel.visible = true
+    _bring_overlay_to_front(interaction_panel)
     var actions := interaction_panel.find_child("ModalActions", true, false) as VBoxContainer
     for child in actions.get_children():
         child.queue_free()
@@ -1773,6 +2194,7 @@ func _show_case_summary() -> void:
         "spinal_score": spinal_final_score,
         "usg_score": usg_final_score,
     })
+    _bring_overlay_to_front(summary_overlay)
 
 func _go_to_main_menu() -> void:
     get_tree().change_scene_to_file("res://MainMenu.tscn")
@@ -1906,6 +2328,7 @@ func _open_spinal_training() -> void:
     lab.connect("back_requested", _close_spinal_training)
     spinal_overlay.add_child(lab)
     hud.add_child(spinal_overlay)
+    _bring_overlay_to_front(spinal_overlay)
 
 func _close_spinal_training() -> void:
     if spinal_overlay != null and is_instance_valid(spinal_overlay):
@@ -1934,7 +2357,6 @@ func _open_usg_training() -> void:
     usg_overlay.name = "USGBlockOverlay"
     usg_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     usg_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
-    usg_overlay.z_index = 35
     var lab: Control = UltrasoundBlockLabScript.new()
     lab.set("sim_manager", simulation_manager)
     lab.set("prepared_syringes", prepared_syringes)
@@ -1944,6 +2366,7 @@ func _open_usg_training() -> void:
     lab.connect("back_requested", _close_usg_training)
     usg_overlay.add_child(lab)
     hud.add_child(usg_overlay)
+    _bring_overlay_to_front(usg_overlay)
 
 func _close_usg_training() -> void:
     if usg_overlay != null and is_instance_valid(usg_overlay):
@@ -1968,6 +2391,7 @@ func _open_emergence_panel() -> void:
         emergence_panel.connect("ventilator_requested", _open_ventilator_panel)
         hud.add_child(emergence_panel)
     emergence_panel.call("open_panel")
+    _bring_overlay_to_front(emergence_panel)
 
 func _on_extubation_completed() -> void:
     extubation_done = true
@@ -1989,6 +2413,7 @@ func _open_monitor_fullscreen() -> void:
         monitor_overlay.connect("vent_requested", _open_ventilator_panel)
         hud.add_child(monitor_overlay)
     monitor_overlay.call("open_monitor")
+    _bring_overlay_to_front(monitor_overlay)
 
 func _toggle_guided_hints() -> void:
     AudioManagerScript.play_event("click")
@@ -2061,6 +2486,7 @@ func _ensure_preop_panel() -> void:
 func _open_preop_panel() -> void:
     _ensure_preop_panel()
     preop_panel.call("open_panel", case_id)
+    _bring_overlay_to_front(preop_panel)
 
 func _on_preop_progress() -> void:
     _refresh_stage_text()
@@ -2114,12 +2540,14 @@ func _open_drug_station(start_mode: String) -> void:
     _ensure_drug_station()
     drug_station.set("patient_weight", _drug_weight())
     drug_station.call("open_station", start_mode)
+    _bring_overlay_to_front(drug_station)
 
 func _open_ventilator_panel() -> void:
     if equipment_screen != null and equipment_screen.visible:
         _close_equipment_screen()
     _ensure_vent_panel()
     vent_panel.call("open_panel")
+    _bring_overlay_to_front(vent_panel)
 
 func _on_vent_settings_changed() -> void:
     _refresh_stage_text()
@@ -2168,6 +2596,7 @@ func _open_case_file() -> void:
         lines.append("Hava yolu (%s): %s" % [hw_lbl, "güvene alındı" if airway_path_correct else "henüz yönetilmedi"])
         lines.append("Uyandırma & ekstübasyon: " + ("tamamlandı" if extubation_done else "henüz yapılmadı"))
     file_overlay.call("open_case", case_id, str(stages[stage_index].title), lines)
+    _bring_overlay_to_front(file_overlay)
     _refresh_stage_text()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2295,6 +2724,7 @@ func _open_interaction(object_name: String) -> void:
     if interaction_panel == null:
         return
     interaction_panel.visible = true
+    _bring_overlay_to_front(interaction_panel)
     interaction_title.text = object_name
     var actions := interaction_panel.find_child("ModalActions", true, false) as VBoxContainer
     for child in actions.get_children():
@@ -2372,6 +2802,7 @@ func _open_equipment_screen(object_name: String) -> void:
             equipment_screen_description.text = "Hasta çalışma alanı. Ekipman hazırlık kontrolünü kaydedebilir veya envanterindeki eğitim ekipmanlarını yönetebilirsin. Bu prototip gerçek hasta üzerinde işlem ya da klinik karar desteği sunmaz."
     _build_equipment_preview(object_name)
     equipment_screen.visible = true
+    _bring_overlay_to_front(equipment_screen)
 
 func _build_equipment_screen() -> void:
     equipment_screen = Control.new()
@@ -2782,6 +3213,7 @@ func _open_induction_training() -> void:
     if induction_overlay == null:
         _build_induction_overlay()
     induction_overlay.visible = true
+    _bring_overlay_to_front(induction_overlay)
     _refresh_induction_overlay()
 
 func _build_induction_overlay() -> void:

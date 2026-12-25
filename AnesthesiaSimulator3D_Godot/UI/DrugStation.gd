@@ -175,38 +175,43 @@ func _class_color(drug_class: String) -> Color:
 
 func _build() -> void:
     var scrim := ColorRect.new()
-    scrim.color = Color(0.0, 0.0, 0.0, 0.78)
+    scrim.color = Color(0.0, 0.0, 0.0, 0.80)
     scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scrim.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(scrim)
-    var card := _panel(Color(0.035, 0.07, 0.095, 0.98))
-    card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    card.custom_minimum_size = Vector2(1180, 700)
-    card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-    card.grow_vertical = Control.GROW_DIRECTION_BOTH
+    var card := _panel(Color(0.035, 0.07, 0.095, 0.99))
+    card.anchor_left = 0.03
+    card.anchor_right = 0.97
+    card.anchor_top = 0.03
+    card.anchor_bottom = 0.97
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
+    column.add_theme_constant_override("separation", 8)
     card.add_child(column)
 
     var header := HBoxContainer.new()
     header.add_theme_constant_override("separation", 8)
     column.add_child(header)
-    var title := _label("İLAÇ İSTASYONU", 22, TEXT_COLOR)
+    var title := _label("İLAÇ İSTASYONU", 21, TEXT_COLOR)
     title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     header.add_child(title)
-    tab_prep = _button("İLAÇ HAZIRLA", _show_prep, 46.0)
-    tab_prep.custom_minimum_size.x = 190
+    tab_prep = _button("İLAÇ HAZIRLA", _show_prep, 44.0)
+    tab_prep.custom_minimum_size.x = 155
     header.add_child(tab_prep)
-    tab_admin = _button("İLAÇ UYGULA", _show_admin, 46.0)
-    tab_admin.custom_minimum_size.x = 190
+    tab_admin = _button("İLAÇ UYGULA", _show_admin, 44.0)
+    tab_admin.custom_minimum_size.x = 155
     header.add_child(tab_admin)
-    var close_button := _button("KAPAT", close, 46.0)
-    close_button.custom_minimum_size.x = 140
+    var close_button := _button("KAPAT", close, 44.0)
+    close_button.custom_minimum_size.x = 115
     header.add_child(close_button)
 
     banner_label = _label("", 13, Color("#f4c95d"))
-    column.add_child(_boxed(banner_label, Vector2(1100, 22)))
+    var b_box := _boxed(banner_label, Vector2(0, 22))
+    b_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_child(b_box)
     choice_label = _label("", 12, Color("#7fb8a6"))
-    column.add_child(_boxed(choice_label, Vector2(1100, 22)))
+    var c_box := _boxed(choice_label, Vector2(0, 22))
+    c_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_child(c_box)
 
     prep_view = _build_prep()
     prep_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -216,8 +221,10 @@ func _build() -> void:
     column.add_child(admin_view)
 
     var footer := _panel(Color(0.06, 0.11, 0.14, 0.95))
-    log_label = _label("Eğitim amaçlı simülasyon: doz aralıkları tipik yetişkin ders kitabı değerleridir.", 12, MUTED)
-    footer.add_child(_boxed(log_label, Vector2(1100, 40)))
+    log_label = _label("Eğitim amaçlı simülasyon: doz aralıkları tipik yetişkin ders kitabı değerleridir.", 13, MUTED)
+    var l_box := _boxed(log_label, Vector2(0, 38))
+    l_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    footer.add_child(l_box)
     column.add_child(footer)
     add_child(card)    # attached last: the whole subtree is laid out once, not after every added child
 

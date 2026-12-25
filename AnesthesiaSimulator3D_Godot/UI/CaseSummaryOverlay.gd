@@ -26,13 +26,14 @@ func _build() -> void:
     var scrim := ColorRect.new()
     scrim.color = Color(0.0, 0.0, 0.0, 0.82)
     scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scrim.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(scrim)
 
     var card := PanelContainer.new()
-    card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    card.custom_minimum_size = Vector2(880, 610)
-    card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-    card.grow_vertical = Control.GROW_DIRECTION_BOTH
+    card.anchor_left = 0.06
+    card.anchor_right = 0.94
+    card.anchor_top = 0.05
+    card.anchor_bottom = 0.95
     var st := StyleBoxFlat.new()
     st.bg_color = Color(0.04, 0.08, 0.11, 0.98)
     st.border_color = Color("#4cf0b0")

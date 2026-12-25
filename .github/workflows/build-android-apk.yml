@@ -14,7 +14,7 @@ jobs:
     env:
       GODOT_VERSION: "4.4-stable"
       GODOT_TEMPLATE_DIR: "4.4.stable"
-      APK_NAME: "AnesthesiaSimulator3D-v3.1-android-arm64.apk"
+      APK_NAME: "AnesthesiaSimulator3D-v3.2-android-arm64.apk"
 
     steps:
       - name: Checkout repository

@@ -20,14 +20,15 @@ func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
     z_index = 40
     var scrim := ColorRect.new()
-    scrim.color = Color(0.0, 0.0, 0.0, 0.7)
+    scrim.color = Color(0.0, 0.0, 0.0, 0.72)
     scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scrim.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(scrim)
     var card := PanelContainer.new()
-    card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    card.custom_minimum_size = Vector2(1120, 640)
-    card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-    card.grow_vertical = Control.GROW_DIRECTION_BOTH
+    card.anchor_left = 0.04
+    card.anchor_right = 0.96
+    card.anchor_top = 0.04
+    card.anchor_bottom = 0.96
     var style := StyleBoxFlat.new()
     style.bg_color = Color(0.035, 0.07, 0.095, 0.97)
     style.border_color = Color(0.18, 0.34, 0.4, 0.9)

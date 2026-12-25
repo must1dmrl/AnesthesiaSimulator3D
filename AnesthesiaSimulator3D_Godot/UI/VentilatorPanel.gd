@@ -115,12 +115,13 @@ func _build() -> void:
     var scrim := ColorRect.new()
     scrim.color = Color(0.0, 0.0, 0.0, 0.8)
     scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    scrim.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(scrim)
     var card := _panel(Color(0.035, 0.07, 0.095, 0.98))
-    card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-    card.custom_minimum_size = Vector2(1180, 700)
-    card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-    card.grow_vertical = Control.GROW_DIRECTION_BOTH
+    card.anchor_left = 0.03
+    card.anchor_right = 0.97
+    card.anchor_top = 0.03
+    card.anchor_bottom = 0.97
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 10)
     card.add_child(column)
